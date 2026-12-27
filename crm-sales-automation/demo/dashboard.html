@@ -1,32 +1,330 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Standalone visual demo of the CRM Sales Automation app. All leads, values and numbers are fictional.">
 <title>CRM Sales Automation — Standalone Demo (fictional data)</title>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:28px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
-.card{background:#1e293b;border-radius:12px;padding:16px}.kpi b{font-size:26px;display:block}
-.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.col{background:#16213a;border-radius:10px;padding:10px}.col h3{color:#38bdf8;font-size:13px}
-.lead{background:#1e293b;border-radius:8px;padding:8px;margin-bottom:8px;font-size:13px}
-.muted{color:#94a3b8}.bad{color:#f87171}</style></head><body>
-<h1>CRM Sales Automation — standalone preview</h1>
-<p class="muted">Clean-room recreation · <b>all data fictional</b> · no server needed.
-Run the real app with <code>uvicorn app.main:app --reload</code>.</p>
-<section class="kpis" id="kpis"></section>
-<h2>Pipeline</h2><section class="kanban" id="kanban"></section>
-<h2>Attention</h2><div class="card">
-<p class="bad">2 overdue follow-ups (fictional) — oldest 5 days, escalated.</p>
-<p class="bad">1 low-stock item: Barcode Scanner (fictional), 5 available vs reorder level 10.</p></div>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Design tokens (shared system; cyan/amber = pipeline + attention) ===== */
+:root{
+  --bg:#060b16;--bg-2:#0a1222;--surface:#0e1930;--surface-2:#12203e;--surface-3:#1a2c52;
+  --line:#24365f;--line-soft:#1a2a4d;
+  --ink:#eef4ff;--muted:#aec2e2;--faint:#8aa3c9;
+  --cyan:#38bdf8;--cyan-deep:#0284c7;--teal:#2dd4bf;--amber:#fbbf24;--rose:#fb7185;--green:#34d399;
+  --radius:18px;--radius-s:12px;
+  --shadow:0 18px 44px rgba(1,5,16,.55);
+  --font-display:"Space Grotesk","Avenir Next",system-ui,"Segoe UI",sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-body);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(920px 480px at 88% -120px,rgba(56,189,248,.22),transparent 60%),
+    radial-gradient(760px 420px at -10% 34%,rgba(45,212,191,.10),transparent 55%),
+    linear-gradient(180deg,var(--bg-2),var(--bg) 440px)}
+::selection{background:var(--cyan-deep);color:#fff}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--amber);color:#1c1402;padding:10px 16px;font-weight:700;z-index:60;border-radius:0 0 10px 0}
+.skip:focus{left:0}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;margin:0}
+.mono{font-family:var(--font-mono)}
+.muted{color:var(--muted)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px 64px}
+code{font-family:var(--font-mono);font-size:.92em;background:var(--surface-3);border:1px solid var(--line);
+  border-radius:7px;padding:2px 8px;color:#bae6fd}
+
+/* ===== Sticky nav ===== */
+.topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(6,11,22,.84);border-bottom:1px solid var(--line-soft)}
+.topbar-in{max-width:1240px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--ink);text-decoration:none}
+.mark{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--cyan),var(--cyan-deep));box-shadow:0 6px 18px rgba(56,189,248,.4)}
+.topbar nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.topbar nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:8px 13px;border-radius:999px;transition:color .2s,background .2s}
+.topbar nav a:hover{color:var(--ink);background:var(--surface-2)}
+.pill{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);
+  border:1px solid rgba(251,191,36,.45);border-radius:999px;padding:5px 11px;background:rgba(251,191,36,.08)}
+
+/* ===== Hero + funnel motif ===== */
+.hero{padding:52px 0 8px}
+.eyebrow{font:700 12px var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 14px}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:700;letter-spacing:-.02em;max-width:16ch}
+.hero h1 .grad{background:linear-gradient(92deg,var(--cyan),var(--teal) 60%,var(--green));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);font-size:17px;max-width:66ch;margin:16px 0 0}
+.funnel{display:flex;gap:6px;margin:30px 0 6px;flex-wrap:wrap}
+.funnel span{flex:1 1 120px;text-align:center;font:600 12.5px var(--font-mono);letter-spacing:.04em;color:#dff3ff;
+  padding:11px 8px 11px 20px;background:linear-gradient(90deg,var(--surface-3),var(--surface-2));
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);
+  transition:filter .2s,transform .2s}
+.funnel span:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-left:8px}
+.funnel span:hover{filter:brightness(1.35);transform:translateY(-2px)}
+.funnel .won{background:linear-gradient(90deg,#065f46,#0e9f6e)}
+.funnel .lost{background:linear-gradient(90deg,#881337,#e11d48)}
+
+/* ===== Sections / cards / KPIs ===== */
+section{scroll-margin-top:84px}
+.section-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:38px 0 16px}
+.section-head h2{font-size:25px}
+.section-head p{margin:0;color:var(--muted);font-size:14px}
+.card{background:linear-gradient(165deg,var(--surface-2),var(--surface));border:1px solid var(--line-soft);
+  border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:14px}
+.kpi{position:relative;overflow:hidden;border-radius:var(--radius);padding:20px;
+  background:linear-gradient(165deg,var(--surface-2),var(--surface));border:1px solid var(--line-soft);
+  transition:transform .25s,border-color .25s;animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+.kpi:hover{transform:translateY(-3px);border-color:var(--line)}
+.kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent,var(--cyan))}
+.kpi b{font:700 30px/1.1 var(--font-mono);letter-spacing:-.02em;display:block}
+.kpi .label{color:var(--muted);font-size:13.5px;margin-top:7px;display:block}
+.kpi .tag{position:absolute;top:14px;right:14px;font:700 10px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent,var(--cyan))}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ===== Toolbar: search / filter / sort / slider ===== */
+.toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:8px}
+.field{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input[type="search"],.field select{background:var(--bg-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:10px;padding:9px 12px;font:500 14px var(--font-body);min-width:190px}
+.field input[type="search"]::placeholder{color:var(--faint)}
+.field input[type="range"]{accent-color:var(--cyan);width:200px;padding:9px 0}
+.slider-val{font-family:var(--font-mono);color:var(--cyan);font-weight:700}
+.result-count{font-size:13px;color:var(--faint);margin:6px 0 14px}
+
+/* ===== Kanban pipeline ===== */
+.kanban{display:grid;grid-template-columns:repeat(7,minmax(158px,1fr));gap:12px;overflow-x:auto;padding-bottom:10px}
+.col{background:rgba(14,25,48,.72);border:1px solid var(--line-soft);border-radius:var(--radius-s);padding:13px;min-height:150px}
+.col-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.col h3{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--cyan)}
+.col.won h3{color:var(--green)} .col.lost h3{color:var(--rose)}
+.count{font:700 11px var(--font-mono);color:var(--bg);background:var(--cyan);border-radius:999px;padding:1px 8px}
+.col.won .count{background:var(--green)} .col.lost .count{background:var(--rose)}
+.col-total{font:600 12px var(--font-mono);color:var(--faint);margin:0 0 12px}
+.lead{background:linear-gradient(160deg,var(--surface-3),var(--surface-2));border:1px solid var(--line-soft);
+  border-radius:10px;padding:12px;margin-bottom:10px;font-size:13.5px;transition:transform .2s,border-color .2s;animation:rise .4s ease both}
+.lead:hover{transform:translateY(-2px);border-color:var(--cyan-deep)}
+.lead .value{font:700 15px var(--font-mono);color:#bae6fd;display:block;margin-top:6px}
+.lead .fic{color:var(--faint);font-size:11.5px}
+.empty{color:var(--faint);text-align:center;padding:14px 0;font-size:13px}
+
+/* ===== Chart (labelled bars + legend + tooltips) ===== */
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.bars li{display:grid;grid-template-columns:118px 1fr 104px;align-items:center;gap:12px;font-size:13.5px}
+.bars .name{color:var(--muted)}
+.bars .num{font:700 13px var(--font-mono);text-align:right}
+.track{height:15px;background:var(--surface-3);border-radius:999px}
+.fill{height:100%;border-radius:999px;width:0;transition:width 1s cubic-bezier(.22,1,.36,1);cursor:help;display:block}
+.fill.open{background:linear-gradient(90deg,var(--cyan-deep),var(--cyan))}
+.fill.won{background:linear-gradient(90deg,#0e9f6e,var(--green))}
+.fill.lost{background:linear-gradient(90deg,#e11d48,var(--rose))}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);
+  transform:translateX(-50%);background:#04070f;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;font:600 12px var(--font-body);white-space:nowrap;z-index:5;pointer-events:none;box-shadow:var(--shadow)}
+
+/* ===== Attention ===== */
+.attention{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.alert-card{display:flex;gap:15px;align-items:flex-start;border-radius:var(--radius);padding:20px;
+  background:linear-gradient(165deg,rgba(251,113,133,.12),var(--surface));border:1px solid rgba(251,113,133,.4)}
+.alert-card.amber{background:linear-gradient(165deg,rgba(251,191,36,.12),var(--surface));border-color:rgba(251,191,36,.42)}
+.alert-icon{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-weight:800;
+  background:rgba(251,113,133,.18);color:#fda4af;border:1px solid rgba(251,113,133,.45)}
+.alert-card.amber .alert-icon{background:rgba(251,191,36,.16);color:#fcd34d;border-color:rgba(251,191,36,.45)}
+.alert-card h3{font-size:16px;margin-bottom:4px}
+.alert-card p{margin:0;color:#fecdd3;font-size:14.5px}
+.alert-card.amber p{color:#fde68a}
+footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;color:var(--faint);
+  font-size:13.5px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+
+/* ===== Responsive ===== */
+@media (max-width:560px){
+  .bars li{grid-template-columns:92px 1fr 92px}
+  .topbar nav{margin-left:0}
+  .field input[type="search"],.field select{min-width:160px}
+  .kpi b{font-size:25px}
+  .funnel span{flex-basis:30%}
+}
+/* ===== Reduced motion ===== */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+/* ===== Print ===== */
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,.toolbar,.skip{display:none!important}
+  .card,.kpi,.col,.lead,.alert-card{background:#fff;border:1px solid #bbb;box-shadow:none;color:#111}
+  .muted,.lede,.kpi .label,.bars .name,.col-total,.lead .fic,footer{color:#333}
+  .kanban{grid-template-columns:repeat(4,1fr);overflow:visible}
+  .hero{padding:12px 0}
+  .alert-card p{color:#7f1d1d}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to pipeline overview</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#overview">
+      <span class="mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#04263b" stroke-width="2.6" stroke-linecap="round">
+          <path d="M4 19V10M10 19V5M16 19v-8M22 19H2"/></svg>
+      </span>CRM Sales Automation</a>
+    <span class="pill">Fictional demo data</span>
+    <nav aria-label="Demo sections">
+      <a href="#overview">Overview</a><a href="#pipeline">Pipeline</a>
+      <a href="#chart">Stage value</a><a href="#attention">Attention</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <p class="eyebrow">FastAPI · SQLAlchemy · SQLite</p>
+    <h1>Every lead, <span class="grad">moving through<br>the pipeline.</span></h1>
+    <p class="lede">Clean-room recreation · <strong>all data fictional</strong> · no server needed.
+    Run the real app with <code>uvicorn app.main:app --reload</code>.</p>
+    <div class="funnel" aria-label="Pipeline stages: New, Contacted, Qualified, Proposal, Negotiation, Won, Lost">
+      <span>New</span><span>Contacted</span><span>Qualified</span><span>Proposal</span>
+      <span>Negotiation</span><span class="won">Won</span><span class="lost">Lost</span>
+    </div>
+  </div>
+
+  <section id="overview" aria-labelledby="overview-h">
+    <div class="section-head"><h2 id="overview-h">Overview</h2><p>Headline numbers for the fictional demo set.</p></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section id="pipeline" aria-labelledby="pipeline-h">
+    <div class="section-head"><h2 id="pipeline-h">Pipeline</h2>
+      <p>Search, filter by stage, set a minimum deal value, or re-sort the cards.</p></div>
+    <div class="toolbar">
+      <label class="field">Search leads
+        <input type="search" id="lead-search" placeholder="e.g. POS or warehouse" autocomplete="off">
+      </label>
+      <label class="field">Stage
+        <select id="lead-stage"><option value="">All stages</option></select>
+      </label>
+      <label class="field">Sort cards
+        <select id="lead-sort">
+          <option value="pipeline">Pipeline order</option>
+          <option value="value-desc">Value: high to low</option>
+          <option value="value-asc">Value: low to high</option>
+          <option value="name">Name: A to Z</option>
+        </select>
+      </label>
+      <label class="field">Minimum value <span class="slider-val" id="value-val">₹0</span>
+        <input type="range" id="lead-min" min="0" max="450000" step="10000" value="0" aria-describedby="value-val">
+      </label>
+    </div>
+    <p class="result-count" id="lead-count" aria-live="polite"></p>
+    <div class="kanban" id="kanban"></div>
+  </section>
+
+  <section id="chart" aria-labelledby="chart-h">
+    <div class="section-head"><h2 id="chart-h">Pipeline value by stage</h2>
+      <p>Totals of the lead values above — hover or focus a bar for its exact total.</p></div>
+    <div class="card">
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--cyan)"></i>Open stages</span>
+        <span><i style="background:var(--green)"></i>Won</span>
+        <span><i style="background:var(--rose)"></i>Lost</span>
+      </div>
+      <ul class="bars" id="stage-bars"></ul>
+    </div>
+  </section>
+
+  <section id="attention" aria-labelledby="attention-h">
+    <div class="section-head"><h2 id="attention-h">Attention</h2><p>What needs a human today.</p></div>
+    <div class="attention">
+      <div class="alert-card">
+        <span class="alert-icon" aria-hidden="true">!</span>
+        <div><h3>Overdue follow-ups</h3>
+        <p>2 overdue follow-ups (fictional) — oldest 5 days, escalated.</p></div>
+      </div>
+      <div class="alert-card amber">
+        <span class="alert-icon" aria-hidden="true">▦</span>
+        <div><h3>Low stock</h3>
+        <p>1 low-stock item: Barcode Scanner (fictional), 5 available vs reorder level 10.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>CRM Sales Automation — clean-room portfolio recreation. Fictional data throughout.</span>
+    <span class="mono">FastAPI · SQLAlchemy · SQLite</span>
+  </footer>
+</div>
+
 <script>
+/* ---- Demo data (unchanged from the original standalone demo) ---- */
 const kpis=[["Total leads",8],["Conversion","50%"],["Open pipeline","₹15,35,000"],
 ["Won value","₹3,10,000"],["Overdue follow-ups",2],["Low-stock items",1]];
-document.getElementById("kpis").innerHTML=kpis.map(([l,v])=>
-`<div class="card kpi"><b>${v}</b><span class="muted">${l}</span></div>`).join("");
 const stages=["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
 const leads=[["Membership CRM migration","New","₹95,000"],["Distributor onboarding","Contacted","₹2,00,000"],
 ["Brand site + CRM enquiry","Qualified","₹1,20,000"],["Warehouse tracking pilot","Proposal","₹2,80,000"],
 ["Franchise sales pipeline","Proposal","₹3,90,000"],["POS rollout — 12 stores","Negotiation","₹4,50,000"],
 ["Inventory module renewal","Won","₹3,10,000"],["Legacy billing replacement","Lost","₹1,50,000"]];
-document.getElementById("kanban").innerHTML=stages.map(s=>
-`<div class="col"><h3>${s}</h3>${leads.filter(l=>l[1]===s)
-.map(l=>`<div class="lead">${l[0]} (fictional)<br>${l[2]}</div>`).join("")||"—"}</div>`).join("");
-</script></body></html>
+
+const accents=["var(--cyan)","var(--teal)","var(--cyan)","var(--green)","var(--rose)","var(--amber)"];
+const tags=["Pipeline","Rate","Open","Closed","Follow-up","Inventory"];
+document.getElementById("kpis").innerHTML=kpis.map(([l,v],i)=>
+`<div class="kpi" style="--accent:${accents[i]};animation-delay:${i*70}ms"><span class="tag">${tags[i]}</span><b>${v}</b><span class="label">${l}</span></div>`).join("");
+
+const valueOf = s => parseInt(String(s).replace(/[^0-9]/g,""),10) || 0;
+const inr = n => "₹" + n.toLocaleString("en-IN");
+
+/* ---- Stage filter options ---- */
+const stageSelect = document.getElementById("lead-stage");
+stages.forEach(s => { const o=document.createElement("option"); o.value=s; o.textContent=s; stageSelect.appendChild(o); });
+
+/* ---- Kanban: search + stage filter + min-value slider + sort ---- */
+const searchEl=document.getElementById("lead-search"), sortEl=document.getElementById("lead-sort"),
+      minEl=document.getElementById("lead-min"), countEl=document.getElementById("lead-count");
+function renderKanban(){
+  const q=searchEl.value.toLowerCase(), stage=stageSelect.value,
+        min=parseInt(minEl.value,10), sort=sortEl.value;
+  document.getElementById("value-val").textContent=inr(min);
+  let visible=leads.filter(l =>
+    l[0].toLowerCase().includes(q) && (!stage || l[1]===stage) && valueOf(l[2])>=min);
+  if(sort==="value-desc") visible=visible.slice().sort((a,b)=>valueOf(b[2])-valueOf(a[2]));
+  if(sort==="value-asc")  visible=visible.slice().sort((a,b)=>valueOf(a[2])-valueOf(b[2]));
+  if(sort==="name")       visible=visible.slice().sort((a,b)=>a[0].localeCompare(b[0]));
+  countEl.textContent="Showing "+visible.length+" of "+leads.length+" leads.";
+  document.getElementById("kanban").innerHTML=stages.map(s=>{
+    const inStage=visible.filter(l=>l[1]===s);
+    const total=inStage.reduce((sum,l)=>sum+valueOf(l[2]),0);
+    const cls=s==="Won"?" won":s==="Lost"?" lost":"";
+    return `<div class="col${cls}"><div class="col-head"><h3>${s}</h3><span class="count">${inStage.length}</span></div>
+      <p class="col-total">${inStage.length?inr(total):"—"}</p>${
+      inStage.map(l=>`<div class="lead">${l[0]} <span class="fic">(fictional)</span><span class="value">${l[2]}</span></div>`).join("")
+      ||'<p class="empty">—</p>'}</div>`;
+  }).join("");
+}
+[searchEl,stageSelect,sortEl,minEl].forEach(el=>el.addEventListener("input",renderKanban));
+renderKanban();
+
+/* ---- Stage-value chart (totals computed from the same lead values) ---- */
+const totals=stages.map(s=>leads.filter(l=>l[1]===s).reduce((sum,l)=>sum+valueOf(l[2]),0));
+const maxTotal=Math.max.apply(null,totals);
+document.getElementById("stage-bars").innerHTML=stages.map((s,i)=>{
+  const cls=s==="Won"?"won":s==="Lost"?"lost":"open";
+  const pct=maxTotal?Math.round(totals[i]/maxTotal*100):0;
+  return `<li><span class="name">${s}</span>
+    <span class="track"><span class="fill ${cls}" tabindex="0" data-w="${pct}"
+      data-tip="${s}: ${inr(totals[i])}"></span></span>
+    <span class="num">${inr(totals[i])}</span></li>`;
+}).join("");
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  document.querySelectorAll(".fill[data-w]").forEach(f=>{ f.style.width=f.dataset.w+"%"; });
+}));
+</script>
+</body>
+</html>

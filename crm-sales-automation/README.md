@@ -1,4 +1,18 @@
+<div align="center">
+
+**SOHAM DHURI · SOFTWARE ENGINEERING PORTFOLIO**
+
 # CRM Sales Automation System
+
+### Lead tracking, follow-ups and sales pipelines — automated, SQL-first
+
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-46-0E9F6E?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
 
 A full-stack CRM that automates **lead tracking, customer follow-ups and sales
 data pipelines** — pipeline kanban with validated stage transitions, overdue
@@ -161,6 +175,17 @@ Interactive docs at `/docs` (OpenAPI) once running.
 Role is sent as a header in this demo: `X-Demo-Role: Manager`
 (default `SalesRep`), optionally `X-Demo-User: you@example.com`.
 
+## Design & UX
+
+The [standalone demo dashboard](demo/dashboard.html) and the app UI share a
+dark premium language: deep-navy surface (`#0F172A`), slate cards
+(`#1E293B`), off-white text, and status colours reserved for pipeline stage,
+overdue follow-ups and stock warnings. Typography is the native system stack
+(`system-ui, "Segoe UI", Roboto`) for a fast, native feel. The layout is
+status-first — KPI cards, pipeline kanban, overdue escalation, inventory —
+and the full app adds live search/filter/pagination/sorting and validated
+kanban stage transitions. The demo opens with no server and fictional data.
+
 ## Setup
 
 ```bash
@@ -234,3 +259,11 @@ tests/               pytest suite (unit + API)
 - Fictional data only — figures shown in the demo are illustrative, and the
   50% manual-entry reduction remains a resume claim about the original
   C#/SQL Server project, not a result measured here.
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [Software Engineering Portfolio](../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

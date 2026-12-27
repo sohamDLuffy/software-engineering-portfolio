@@ -1,4 +1,18 @@
+<div align="center">
+
+**SOHAM DHURI · SOFTWARE ENGINEERING PORTFOLIO**
+
 # E-Training Module
+
+### Internal eLearning for new-recruit onboarding — locking, quizzes, certification
+
+![PHP](https://img.shields.io/badge/PHP-0B1220?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-0B1220?style=flat-square&logo=laravel&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-0B1220?style=flat-square&logo=mysql&logoColor=white) ![tests: 28](https://img.shields.io/badge/tests-28-0E9F6E?style=flat-square&labelColor=1E293B)
+
+[← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>
+
+---
 
 **Full-stack internal eLearning platform for new-recruit onboarding** — PHP · Laravel 12 · MySQL
 *(resume project, May 2026)*
@@ -139,6 +153,17 @@ The recruit is pre-enrolled in *New Recruit Onboarding* (3 modules,
 6 lessons, 1 randomised quiz) so sequential locking, the quiz guard and
 certification can be tried end to end.
 
+## Design & UX
+
+The [standalone demo dashboard](demo/dashboard.html) previews all three role
+dashboards and the quiz tab-switch guard with no PHP setup. Its palette pairs
+a dark shell (`#111827`) with a light content surface (`#F3F5F9`), indigo
+(`#4F46E5`) as the brand accent, emerald (`#0E9F6E`) for completion/success
+and amber (`#D97706`) for warnings such as tab-switch alerts. Typography is
+Inter with system fallbacks. Interactivity mirrors the real rules: sequential
+module locking state, randomised quiz flow, warning banner and lockout
+overlay — so a reviewer can feel the product logic before running the app.
+
 ## Testing
 
 ```bash
@@ -208,3 +233,11 @@ tests/                Feature + Unit PHPUnit suites
 ## License
 
 MIT. Fictional demo data only; no proprietary material.
+
+---
+
+<div align="center">
+
+Part of the **Soham Dhuri** portfolio · [Software Engineering Portfolio](../) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
+
+</div>

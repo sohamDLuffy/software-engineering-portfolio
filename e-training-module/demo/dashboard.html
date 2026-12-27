@@ -2,114 +2,531 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Standalone visual demo of the E-Training Module Laravel app. All people, courses and numbers are fictional.">
 <title>E-Training Module — visual demo (fictional data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#17202b;--muted:#5b6b7c;--brand:#4f46e5;--ok:#0e9f6e;--warn:#d97706;--bg:#f3f5f9;--line:#e2e8f0}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#111827;color:#fff;padding:18px 28px}header h1{margin:0;font-size:22px}header p{margin:6px 0 0;color:#cbd5e1}
-.wrap{max-width:1080px;margin:24px auto;padding:0 20px 48px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
-.tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-.stat{font-size:32px;font-weight:800}.muted{color:var(--muted)}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2ff;color:var(--brand)}
-.badge.locked{background:#fef3c7;color:var(--warn)}.badge.completed,.badge.passed{background:#d1fae5;color:#065f46}
-.badge.available{background:#dbeafe;color:#1d4ed8}.badge.failed{background:#fee2e2;color:#991b1b}
-.progress{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}.progress>div{height:100%;background:var(--ok)}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
-.panel{display:none}.panel.active{display:block}
-.note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;margin-bottom:16px}
-button.btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600;cursor:pointer}
+/* ===== Design tokens (shared system; violet/mint/gold = progress + certification) ===== */
+:root{
+  --bg:#070a14;--bg-2:#0b1020;--surface:#101830;--surface-2:#151e3d;--surface-3:#1b2750;
+  --line:#26325e;--line-soft:#1c2750;
+  --ink:#f2f5ff;--muted:#b3c0dd;--faint:#8fa1c7;
+  --violet:#a78bfa;--violet-deep:#7c5cf0;--mint:#34d399;--gold:#f5c451;--sky:#7dd3fc;
+  --rose:#fb7185;--amber:#fbbf24;
+  --radius:18px;--radius-s:12px;
+  --shadow:0 18px 44px rgba(2,6,20,.5);
+  --font-display:"Sora","Avenir Next",system-ui,"Segoe UI",sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font-body);background:
+  radial-gradient(900px 480px at 85% -120px,rgba(124,92,240,.28),transparent 60%),
+  radial-gradient(760px 420px at -10% 30%,rgba(52,211,153,.12),transparent 55%),
+  linear-gradient(180deg,var(--bg-2),var(--bg) 420px);
+  color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+::selection{background:var(--violet-deep);color:#fff}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--gold);color:#1a1405;padding:10px 16px;font-weight:700;z-index:60;border-radius:0 0 10px 0}
+.skip:focus{left:0}
+h1,h2,h3{font-family:var(--font-display);line-height:1.15;margin:0}
+a{color:var(--sky)}
+.mono{font-family:var(--font-mono)}
+.muted{color:var(--muted)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px 64px}
+
+/* ===== Sticky nav ===== */
+.topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(7,10,20,.82);border-bottom:1px solid var(--line-soft)}
+.topbar-in{max-width:1160px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--font-display);font-weight:800;font-size:17px;color:var(--ink);text-decoration:none}
+.seal{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;color:#221a04;font-weight:800;
+  background:radial-gradient(circle at 32% 30%,#ffe9a8,var(--gold) 58%,#c9931f);box-shadow:0 0 0 3px rgba(245,196,81,.25),inset 0 0 0 2px rgba(120,80,0,.35)}
+.topbar nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.topbar nav button{background:none;border:0;color:var(--muted);font:600 14px var(--font-body);padding:8px 13px;border-radius:999px;cursor:pointer;transition:color .2s,background .2s}
+.topbar nav button:hover{color:var(--ink);background:var(--surface-2)}
+.topbar nav button[aria-selected="true"]{color:#17102e;background:linear-gradient(135deg,var(--violet),#c4b5fd)}
+.pill{font:700 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
+  border:1px solid rgba(245,196,81,.45);border-radius:999px;padding:5px 11px;background:rgba(245,196,81,.08)}
+
+/* ===== Hero ===== */
+.hero{display:grid;grid-template-columns:1.5fr .9fr;gap:28px;align-items:center;padding:52px 0 30px}
+.eyebrow{font:700 12px var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint);margin:0 0 14px}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:800;letter-spacing:-.02em}
+.hero h1 .grad{background:linear-gradient(92deg,var(--violet),var(--sky) 55%,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--muted);font-size:17px;max-width:58ch;margin:16px 0 0}
+.note{margin-top:22px;background:rgba(245,196,81,.07);border:1px solid rgba(245,196,81,.35);border-radius:var(--radius-s);padding:13px 16px;color:#f3e3b3;font-size:14px}
+.cert-card{background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cert-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--violet-deep),var(--mint),var(--gold))}
+.cert-card h2{font-size:15px;letter-spacing:.02em}
+.ring-row{display:flex;align-items:center;gap:20px;margin-top:16px}
+.ring{position:relative;width:118px;height:118px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .track{stroke:var(--surface-3)}
+.ring .value{stroke:url(#ringGrad);stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)}
+.ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring-num b{font:700 26px var(--font-mono)}
+.ring-num span{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.1em}
+.cert-meta{font-size:14px;color:var(--muted)}
+.cert-meta b{color:var(--ink);font-family:var(--font-mono);font-size:20px}
+
+/* ===== Panels & cards ===== */
+.panel{display:none}
+.panel.active{display:block;animation:rise .45s cubic-bezier(.22,1,.36,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:26px 0 16px}
+.section-head h2{font-size:24px}
+.section-head p{margin:0;color:var(--muted);font-size:14px}
+.card{background:linear-gradient(165deg,var(--surface-2),var(--surface));border:1px solid var(--line-soft);
+  border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.card h2,.card h3{font-size:18px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:14px;margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;border-radius:var(--radius);padding:20px;background:linear-gradient(165deg,var(--surface-2),var(--surface));
+  border:1px solid var(--line-soft);transition:transform .25s,border-color .25s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--line)}
+.kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent,var(--violet))}
+.kpi .stat{font:700 36px/1 var(--font-mono);letter-spacing:-.02em}
+.kpi .label{color:var(--muted);font-size:13.5px;margin-top:7px}
+.kpi .tag{position:absolute;top:14px;right:14px;font:700 10px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent,var(--violet))}
+
+/* ===== Chart (labelled bars + legend + tooltips) ===== */
+.two-col{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-items:start}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.bars li{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:12px;font-size:13.5px}
+.bars .name{color:var(--muted)}
+.bars .num{font:700 13px var(--font-mono);text-align:right}
+.track{height:14px;background:var(--surface-3);border-radius:999px;position:relative}
+.fill{height:100%;border-radius:999px;width:0;transition:width 1s cubic-bezier(.22,1,.36,1);cursor:help}
+.fill.violet{background:linear-gradient(90deg,var(--violet-deep),var(--violet))}
+.fill.mint{background:linear-gradient(90deg,#0e9f6e,var(--mint))}
+.fill.gold{background:linear-gradient(90deg,#c9931f,var(--gold))}
+.fill.rose{background:linear-gradient(90deg,#e11d48,var(--rose))}
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 9px);
+  transform:translateX(-50%);background:#05070f;color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;font:600 12px var(--font-body);white-space:nowrap;z-index:5;pointer-events:none;box-shadow:var(--shadow)}
+
+/* ===== Toolbar: search / filter / slider ===== */
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:14px 0 6px}
+.field{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input[type="search"],.field select{background:var(--bg-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:10px;padding:9px 12px;font:500 14px var(--font-body);min-width:180px}
+.field input[type="search"]::placeholder{color:var(--faint)}
+.field input[type="range"]{accent-color:var(--violet);width:170px;padding:9px 0}
+.slider-val{font-family:var(--font-mono);color:var(--violet);font-weight:700}
+.result-count{font-size:13px;color:var(--faint);margin:8px 0 0}
+
+/* ===== Tables ===== */
+.table-scroll{overflow-x:auto;margin:0 -6px;padding:0 6px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+caption{text-align:left;color:var(--faint);font-size:13px;padding-bottom:8px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line-soft);font-size:14.5px;vertical-align:middle}
+thead th{font:700 11.5px var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(167,139,250,.06)}
+th button{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:2px 4px}
+th button:hover{color:var(--violet)}
+th .arrow{color:var(--violet)}
+.badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(167,139,250,.16);color:#cdbcfd;border:1px solid rgba(167,139,250,.4)}
+.badge.locked{background:rgba(251,191,36,.13);color:#fcd34d;border-color:rgba(251,191,36,.45)}
+.badge.completed,.badge.passed{background:rgba(52,211,153,.13);color:#6ee7b7;border-color:rgba(52,211,153,.45)}
+.badge.available{background:rgba(125,211,252,.13);color:#a5e3ff;border-color:rgba(125,211,252,.45)}
+.badge.failed{background:rgba(251,113,133,.13);color:#fda4af;border-color:rgba(251,113,133,.45)}
+.score{font-family:var(--font-mono);font-weight:700}
+
+/* ===== Course cards / lesson stepper ===== */
+.course{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.course:last-child{border-bottom:0;padding-bottom:2px}
+.course h3{font-size:17px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{font:600 12px var(--font-mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--bg-2)}
+.chip.pub{color:#6ee7b7;border-color:rgba(52,211,153,.45)}
+.progress{height:12px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin:14px 0 8px}
+.progress>div{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--violet-deep),var(--mint));transition:width 1.1s cubic-bezier(.22,1,.36,1)}
+.stepper{list-style:none;margin:20px 0 4px;padding:0;position:relative}
+.stepper::before{content:"";position:absolute;left:15px;top:14px;bottom:14px;width:2px;background:linear-gradient(180deg,var(--mint) 55%,var(--line))}
+.stepper li{position:relative;display:flex;align-items:center;gap:14px;padding:11px 0 11px 46px;flex-wrap:wrap}
+.node{position:absolute;left:4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;
+  background:var(--surface-3);color:var(--faint);border:2px solid var(--line);z-index:1}
+li.done .node{background:var(--mint);border-color:var(--mint);color:#04241a}
+li.now .node{background:var(--bg-2);border-color:var(--sky);color:var(--sky);box-shadow:0 0 0 5px rgba(125,211,252,.15)}
+li.locked-step{color:var(--faint)}
+.callout{display:flex;gap:14px;align-items:flex-start;background:rgba(245,196,81,.07);border:1px solid rgba(245,196,81,.35);
+  border-radius:var(--radius-s);padding:15px 17px;margin-top:18px;color:#f3e3b3;font-size:14.5px}
+.callout .seal{width:30px;height:30px;font-size:14px;margin-top:1px}
+
+/* ===== Quiz ===== */
+.options{display:grid;gap:10px;margin:16px 0}
+.options label{display:flex;gap:12px;align-items:center;background:var(--bg-2);border:1px solid var(--line-soft);
+  border-radius:var(--radius-s);padding:14px 16px;cursor:pointer;transition:border-color .2s,background .2s}
+.options label:hover{border-color:var(--violet)}
+.options label:has(input:checked){border-color:var(--violet);background:rgba(124,92,240,.14)}
+.options input{accent-color:var(--violet);width:18px;height:18px;flex:none}
+.guard{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--bg-2);border:1px solid var(--line-soft);
+  border-radius:var(--radius-s);padding:13px 16px;margin:16px 0}
+.dots{display:flex;gap:7px}
+.dots i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);transition:background .25s,border-color .25s}
+.dots i.hit{background:var(--amber);border-color:var(--amber)}
+.dots i.over{background:var(--rose);border-color:var(--rose)}
+.btn{background:linear-gradient(135deg,var(--violet-deep),#6d4fe0);color:#fff;border:0;border-radius:11px;
+  padding:12px 22px;font:700 15px var(--font-body);cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 8px 22px rgba(124,92,240,.35)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(124,92,240,.45)}
+footer{border-top:1px solid var(--line-soft);padding-top:22px;color:var(--faint);font-size:13.5px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+
+/* ===== Responsive ===== */
+@media (max-width:880px){.hero{grid-template-columns:1fr;padding-top:36px}.two-col{grid-template-columns:1fr}}
+@media (max-width:560px){
+  .bars li{grid-template-columns:104px 1fr 40px}
+  .topbar nav{margin-left:0}
+  .field input[type="search"],.field select{min-width:150px}
+  .kpi .stat{font-size:30px}
+}
+/* ===== Reduced motion ===== */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+/* ===== Print ===== */
+@media print{
+  body{background:#fff;color:#111}
+  .topbar,.toolbar,.btn,.skip{display:none!important}
+  .panel{display:block!important;page-break-inside:avoid;margin-bottom:24px}
+  .card,.kpi,.cert-card{background:#fff;border:1px solid #bbb;box-shadow:none;color:#111}
+  .muted,.lede,.cert-meta,.bars .name,.kpi .label,footer{color:#333}
+  .hero{padding:12px 0}
+  th,td{border-bottom:1px solid #ccc}
+  .badge{border:1px solid #888;color:#111;background:#eee}
+}
 </style>
 </head>
 <body>
-<header><h1>E-Training Module — visual demo</h1>
-<p>Standalone preview of the Laravel app's dashboards. All people, courses and numbers below are fictional.</p></header>
-<div class="wrap">
-<div class="note"><strong>Clean-room recreation</strong> of the resume project (PHP · Laravel · MySQL, May 2026).
-This page needs no PHP — open it in any browser. The real application source is in the repository root.</div>
+<a class="skip" href="#main">Skip to demo dashboards</a>
 
-<div class="tabs" role="tablist">
-  <button class="active" data-panel="admin">Admin dashboard</button>
-  <button data-panel="trainer">Trainer dashboard</button>
-  <button data-panel="recruit">Recruit dashboard</button>
-  <button data-panel="quiz">Quiz + tab-switch guard</button>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#main"><span class="seal" aria-hidden="true">✓</span>E-Training Module</a>
+    <span class="pill">Fictional demo data</span>
+    <nav class="tabs" role="tablist" aria-label="Demo dashboards">
+      <button role="tab" id="tab-admin" aria-controls="admin" aria-selected="true" data-panel="admin">Admin</button>
+      <button role="tab" id="tab-trainer" aria-controls="trainer" aria-selected="false" tabindex="-1" data-panel="trainer">Trainer</button>
+      <button role="tab" id="tab-recruit" aria-controls="recruit" aria-selected="false" tabindex="-1" data-panel="recruit">Recruit</button>
+      <button role="tab" id="tab-quiz" aria-controls="quiz" aria-selected="false" tabindex="-1" data-panel="quiz">Quiz guard</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" id="main">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">PHP · Laravel · MySQL — May 2026</p>
+      <h1>Onboarding that <span class="grad">unlocks, assesses<br>and certifies.</span></h1>
+      <p class="lede">Standalone preview of the Laravel app's dashboards — sequential lesson locking,
+      randomised quizzes with a tab-switch guard, and certification workflows. All people, courses and numbers below are fictional.</p>
+      <div class="note"><strong>Clean-room recreation</strong> of the resume project. This page needs no PHP — open it in any browser.
+      The real application source is in the repository root.</div>
+    </div>
+    <aside class="cert-card" aria-label="Certification snapshot">
+      <h2>Certification snapshot</h2>
+      <div class="ring-row">
+        <div class="ring" role="img" aria-label="Demo recruit progress: 67 percent complete">
+          <svg width="118" height="118" viewBox="0 0 118 118" aria-hidden="true">
+            <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/>
+            </linearGradient></defs>
+            <circle class="track" cx="59" cy="59" r="50" fill="none" stroke-width="11"/>
+            <circle class="value" id="ring-value" cx="59" cy="59" r="50" fill="none" stroke-width="11"
+              stroke-dasharray="314.16" stroke-dashoffset="314.16" data-progress="67"/>
+          </svg>
+          <div class="ring-num"><b>67%</b><span>complete</span></div>
+        </div>
+        <div class="cert-meta">
+          <p style="margin:0 0 10px"><b>87</b><br>certificates issued</p>
+          <p style="margin:0">Demo recruit progress toward the Onboarding Knowledge Check (70% pass mark).</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ ADMIN ============ -->
+  <section id="admin" class="panel active" role="tabpanel" aria-labelledby="tab-admin">
+    <div class="section-head"><h2>Admin dashboard</h2><p>Cohort health at a glance — hover or focus a bar for its exact count.</p></div>
+    <div class="grid" aria-label="Key figures">
+      <div class="kpi" style="--accent:var(--violet)"><span class="tag">Cohort</span><div class="stat" data-count="128">128</div><div class="label">Active recruits</div></div>
+      <div class="kpi" style="--accent:var(--sky)"><span class="tag">Staff</span><div class="stat" data-count="9">9</div><div class="label">Trainers</div></div>
+      <div class="kpi" style="--accent:var(--amber)"><span class="tag">Audit</span><div class="stat" data-count="14">14</div><div class="label">Archived users</div></div>
+      <div class="kpi" style="--accent:var(--sky)"><span class="tag">Catalogue</span><div class="stat" data-count="6">6</div><div class="label">Courses</div></div>
+      <div class="kpi" style="--accent:var(--gold)"><span class="tag">Certified</span><div class="stat" data-count="87">87</div><div class="label">Certificates issued</div></div>
+      <div class="kpi" style="--accent:var(--rose)"><span class="tag">Integrity</span><div class="stat" data-count="23">23</div><div class="label">Tab-switch events</div></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h3>Cohort snapshot</h3>
+        <p class="muted" style="font-size:13.5px;margin:0">Counts from the KPI cards above, largest first.</p>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:var(--violet)"></i>People</span>
+          <span><i style="background:var(--mint)"></i>Certification</span>
+          <span><i style="background:var(--gold)"></i>Catalogue / audit</span>
+          <span><i style="background:var(--rose)"></i>Integrity</span>
+        </div>
+        <ul class="bars">
+          <li><span class="name">Active recruits</span><span class="track"><span class="fill violet" tabindex="0" data-w="100" data-tip="Active recruits: 128" style="display:block"></span></span><span class="num">128</span></li>
+          <li><span class="name">Certificates issued</span><span class="track"><span class="fill mint" tabindex="0" data-w="68" data-tip="Certificates issued: 87" style="display:block"></span></span><span class="num">87</span></li>
+          <li><span class="name">Tab-switch events</span><span class="track"><span class="fill rose" tabindex="0" data-w="18" data-tip="Tab-switch events: 23" style="display:block"></span></span><span class="num">23</span></li>
+          <li><span class="name">Archived users</span><span class="track"><span class="fill gold" tabindex="0" data-w="11" data-tip="Archived users: 14" style="display:block"></span></span><span class="num">14</span></li>
+          <li><span class="name">Trainers</span><span class="track"><span class="fill violet" tabindex="0" data-w="7" data-tip="Trainers: 9" style="display:block"></span></span><span class="num">9</span></li>
+          <li><span class="name">Courses</span><span class="track"><span class="fill gold" tabindex="0" data-w="5" data-tip="Courses: 6" style="display:block"></span></span><span class="num">6</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Recent quiz attempts</h3>
+        <div class="toolbar">
+          <label class="field">Search recruit or quiz
+            <input type="search" id="attempt-search" placeholder="e.g. Riya or Conduct" autocomplete="off">
+          </label>
+          <label class="field">Status
+            <select id="attempt-status">
+              <option value="">All statuses</option><option value="passed">passed</option>
+              <option value="failed">failed</option><option value="locked">locked</option>
+            </select>
+          </label>
+          <label class="field">Minimum score <span class="slider-val" id="score-val">0%</span>
+            <input type="range" id="attempt-score" min="0" max="100" step="10" value="0" aria-describedby="score-val">
+          </label>
+        </div>
+        <p class="result-count" id="attempt-count" aria-live="polite"></p>
+        <div class="table-scroll"><table id="attempts">
+          <caption>Click Score or Tab switches to sort. Locked attempts have no score yet.</caption>
+          <thead><tr>
+            <th scope="col">Recruit</th><th scope="col">Quiz</th><th scope="col">Status</th>
+            <th scope="col"><button type="button" data-sort="score">Score <span class="arrow" aria-hidden="true"></span></button></th>
+            <th scope="col"><button type="button" data-sort="switches">Tab switches <span class="arrow" aria-hidden="true"></span></button></th>
+          </tr></thead>
+          <tbody>
+            <tr data-status="passed" data-score="80" data-switches="1"><td>Riya Recruit (demo)</td><td>Onboarding Knowledge Check</td><td><span class="badge passed">passed</span></td><td class="score">80%</td><td class="score">1</td></tr>
+            <tr data-status="failed" data-score="40" data-switches="0"><td>Arjun Demo</td><td>Onboarding Knowledge Check</td><td><span class="badge failed">failed</span></td><td class="score">40%</td><td class="score">0</td></tr>
+            <tr data-status="locked" data-score="" data-switches="4"><td>Meera Demo</td><td>Conduct Quiz</td><td><span class="badge locked">locked</span></td><td class="score">—</td><td class="score">4</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="card"><h3>Admin CMS &amp; user archiving</h3>
+      <p class="muted" style="margin:0">Upload video/photo lesson media; archive leavers so records stay for audit but login is disabled.</p></div>
+  </section>
+
+  <!-- ============ TRAINER ============ -->
+  <section id="trainer" class="panel" role="tabpanel" aria-labelledby="tab-trainer" hidden>
+    <div class="section-head"><h2>Trainer dashboard</h2><p>Your published courses and who just enrolled.</p></div>
+    <div class="card"><h3>My courses</h3>
+      <div class="course"><h3>New Recruit Onboarding</h3>
+        <div class="chips"><span class="chip">3 modules</span><span class="chip">42 enrolments</span><span class="chip pub">published</span></div></div>
+      <div class="course"><h3>Workplace Conduct</h3>
+        <div class="chips"><span class="chip">2 modules</span><span class="chip">18 enrolments</span><span class="chip pub">published</span></div></div>
+    </div>
+    <div class="card"><h3>Recent enrolments</h3>
+      <div class="toolbar">
+        <label class="field">Search recruit or course
+          <input type="search" id="enrol-search" placeholder="e.g. Kabir or Conduct" autocomplete="off">
+        </label>
+        <label class="field">Status
+          <select id="enrol-status">
+            <option value="">All statuses</option><option value="in_progress">in_progress</option><option value="certified">certified</option>
+          </select>
+        </label>
+      </div>
+      <p class="result-count" id="enrol-count" aria-live="polite"></p>
+      <div class="table-scroll"><table id="enrolments">
+        <thead><tr><th scope="col">Recruit</th><th scope="col">Course</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr data-status="in_progress"><td>Riya Recruit (demo)</td><td>New Recruit Onboarding</td><td><span class="badge">in_progress</span></td></tr>
+          <tr data-status="certified"><td>Kabir Demo</td><td>Workplace Conduct</td><td><span class="badge completed">certified</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ============ RECRUIT ============ -->
+  <section id="recruit" class="panel" role="tabpanel" aria-labelledby="tab-recruit" hidden>
+    <div class="section-head"><h2>Recruit dashboard</h2><p>Lessons unlock in sequence — finish one to open the next.</p></div>
+    <div class="card">
+      <h3>New Recruit Onboarding <span class="badge">in_progress</span></h3>
+      <div class="progress" role="progressbar" aria-valuenow="67" aria-valuemin="0" aria-valuemax="100" aria-label="Course progress">
+        <div id="course-progress" data-progress="67"></div>
+      </div>
+      <p class="muted" style="margin:0"><span class="mono" style="color:var(--mint);font-weight:700">67%</span> complete</p>
+      <ol class="stepper">
+        <li class="done"><span class="node" aria-hidden="true">✓</span>Welcome aboard <span class="badge completed">completed</span></li>
+        <li class="done"><span class="node" aria-hidden="true">✓</span>Our values in practice <span class="badge completed">completed</span></li>
+        <li class="now"><span class="node" aria-hidden="true">3</span>Setting up your workstation <span class="badge available">available</span></li>
+        <li class="locked-step"><span class="node" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Ticket workflow basics <span class="badge locked">locked — finish the previous lesson</span></li>
+        <li class="locked-step"><span class="node" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Code of conduct <span class="badge locked">locked</span></li>
+      </ol>
+      <div class="callout"><span class="seal" aria-hidden="true">✓</span>
+        <span><strong>For your certificate:</strong> complete all lessons, then pass the Onboarding Knowledge Check (70%).</span></div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="quiz" class="panel" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+    <div class="section-head"><h2>Quiz + tab-switch guard</h2><p>Try switching tabs — the guard below is live on this page.</p></div>
+    <div class="card">
+      <h3>Onboarding Knowledge Check</h3>
+      <p class="muted">Questions are randomised per attempt. Switching tabs more than 3 times locks the attempt
+      (try it on this tab — the counter below is the same visibilitychange/blur detection the Laravel quiz page uses;
+      in the real app every event is also logged server-side).</p>
+      <p><strong>Q1.</strong> A lesson is locked. What unlocks it?</p>
+      <div class="options" role="radiogroup" aria-label="Question 1 options">
+        <label><input type="radio" name="q1"> Waiting a day</label>
+        <label><input type="radio" name="q1"> Completing the previous lesson</label>
+        <label><input type="radio" name="q1"> Refreshing the page</label>
+      </div>
+      <div class="guard">
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <p id="switch-status" class="muted" style="margin:0" aria-live="polite">Tab switches detected on this page: 0</p>
+      </div>
+      <button class="btn" onclick="alert('Demo only — submit works in the Laravel app.')">Submit quiz</button>
+    </div>
+  </section>
+
+  <footer>
+    <span>E-Training Module — clean-room portfolio recreation. Fictional data throughout.</span>
+    <span class="mono">Laravel · Blade · MySQL</span>
+  </footer>
 </div>
 
-<section id="admin" class="panel active">
-  <div class="grid">
-    <div class="card"><div class="stat">128</div><div class="muted">Active recruits</div></div>
-    <div class="card"><div class="stat">9</div><div class="muted">Trainers</div></div>
-    <div class="card"><div class="stat">14</div><div class="muted">Archived users</div></div>
-    <div class="card"><div class="stat">6</div><div class="muted">Courses</div></div>
-    <div class="card"><div class="stat">87</div><div class="muted">Certificates issued</div></div>
-    <div class="card"><div class="stat">23</div><div class="muted">Tab-switch events</div></div>
-  </div>
-  <div class="card"><h2>Recent quiz attempts</h2><table>
-    <tr><th>Recruit</th><th>Quiz</th><th>Status</th><th>Score</th><th>Tab switches</th></tr>
-    <tr><td>Riya Recruit (demo)</td><td>Onboarding Knowledge Check</td><td><span class="badge passed">passed</span></td><td>80%</td><td>1</td></tr>
-    <tr><td>Arjun Demo</td><td>Onboarding Knowledge Check</td><td><span class="badge failed">failed</span></td><td>40%</td><td>0</td></tr>
-    <tr><td>Meera Demo</td><td>Conduct Quiz</td><td><span class="badge locked">locked</span></td><td>—</td><td>4</td></tr>
-  </table></div>
-  <div class="card"><h2>Admin CMS &amp; user archiving</h2>
-  <p class="muted">Upload video/photo lesson media; archive leavers so records stay for audit but login is disabled.</p></div>
-</section>
-
-<section id="trainer" class="panel">
-  <div class="card"><h2>My courses</h2>
-    <p><strong>New Recruit Onboarding</strong> <span class="muted">3 modules · 42 enrolments · published</span></p>
-    <p><strong>Workplace Conduct</strong> <span class="muted">2 modules · 18 enrolments · published</span></p></div>
-  <div class="card"><h2>Recent enrolments</h2><table>
-    <tr><th>Recruit</th><th>Course</th><th>Status</th></tr>
-    <tr><td>Riya Recruit (demo)</td><td>New Recruit Onboarding</td><td><span class="badge">in_progress</span></td></tr>
-    <tr><td>Kabir Demo</td><td>Workplace Conduct</td><td><span class="badge completed">certified</span></td></tr>
-  </table></div>
-</section>
-
-<section id="recruit" class="panel">
-  <div class="card"><h2>New Recruit Onboarding <span class="badge">in_progress</span></h2>
-    <div class="progress"><div style="width:67%"></div></div><p class="muted">67% complete</p>
-    <ol>
-      <li>Welcome aboard <span class="badge completed">completed</span></li>
-      <li>Our values in practice <span class="badge completed">completed</span></li>
-      <li>Setting up your workstation <span class="badge available">available</span></li>
-      <li><span class="muted">Ticket workflow basics</span> <span class="badge locked">locked — finish the previous lesson</span></li>
-      <li><span class="muted">Code of conduct</span> <span class="badge locked">locked</span></li>
-    </ol>
-    <p class="muted">For your certificate: complete all lessons, then pass the Onboarding Knowledge Check (70%).</p></div>
-</section>
-
-<section id="quiz" class="panel">
-  <div class="card"><h2>Onboarding Knowledge Check</h2>
-    <p class="muted">Questions are randomised per attempt. Switching tabs more than 3 times locks the attempt
-    (try it on this tab — the counter below is the same visibilitychange/blur detection the Laravel quiz page uses;
-    in the real app every event is also logged server-side).</p>
-    <p><strong>Q1.</strong> A lesson is locked. What unlocks it?</p>
-    <label style="display:block;margin:8px 0"><input type="radio" name="q1"> Waiting a day</label>
-    <label style="display:block;margin:8px 0"><input type="radio" name="q1"> Completing the previous lesson</label>
-    <label style="display:block;margin:8px 0"><input type="radio" name="q1"> Refreshing the page</label>
-    <p id="switch-status" class="muted">Tab switches detected on this page: 0</p>
-    <button class="btn" onclick="alert('Demo only — submit works in the Laravel app.')">Submit quiz</button>
-  </div>
-</section>
-</div>
 <script>
-document.querySelectorAll('.tabs button').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById(btn.dataset.panel).classList.add('active');
+var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- Tabs (click + arrow-key navigation, roving tabindex) ---- */
+var tabBtns = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+function activateTab(btn, focus) {
+  tabBtns.forEach(function (b) {
+    var on = b === btn;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+    var panel = document.getElementById(b.dataset.panel);
+    panel.classList.toggle('active', on);
+    panel.hidden = !on;
+  });
+  if (focus) btn.focus();
+  animateIn(document.getElementById(btn.dataset.panel));
+}
+tabBtns.forEach(function (btn, i) {
+  btn.addEventListener('click', function () { activateTab(btn, false); });
+  btn.addEventListener('keydown', function (e) {
+    var j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % tabBtns.length;
+    if (e.key === 'ArrowLeft') j = (i - 1 + tabBtns.length) % tabBtns.length;
+    if (e.key === 'Home') j = 0;
+    if (e.key === 'End') j = tabBtns.length - 1;
+    if (j !== null) { e.preventDefault(); activateTab(tabBtns[j], true); }
   });
 });
+
+/* ---- Animated counters, bars, ring, progress (final values unchanged) ---- */
+function countUp(el) {
+  var target = parseInt(el.dataset.count, 10);
+  if (reduced) { el.textContent = target; return; }
+  var start = null;
+  function step(ts) {
+    if (!start) start = ts;
+    var p = Math.min((ts - start) / 900, 1);
+    el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step); else el.textContent = target;
+  }
+  requestAnimationFrame(step);
+}
+function animateIn(scope) {
+  if (!scope) return;
+  scope.querySelectorAll('[data-count]').forEach(countUp);
+  scope.querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.dataset.w + '%'; });
+  var bar = scope.querySelector('#course-progress');
+  if (bar) bar.style.width = bar.dataset.progress + '%';
+}
+(function () {
+  var ring = document.getElementById('ring-value');
+  var c = 314.16, pct = parseInt(ring.dataset.progress, 10);
+  requestAnimationFrame(function () { ring.style.strokeDashoffset = c * (1 - pct / 100); });
+  animateIn(document.getElementById('admin'));
+})();
+
+/* ---- Generic table search + status filter (+ optional min-score slider) ---- */
+function wireFilter(opts) {
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#' + opts.table + ' tbody tr'));
+  function apply() {
+    var q = (opts.search.value || '').toLowerCase();
+    var st = opts.status ? opts.status.value : '';
+    var min = opts.slider ? parseInt(opts.slider.value, 10) : 0;
+    var shown = 0;
+    rows.forEach(function (r) {
+      var score = r.dataset.score === '' || r.dataset.score == null ? null : parseInt(r.dataset.score, 10);
+      var ok = r.textContent.toLowerCase().indexOf(q) !== -1
+        && (!st || r.dataset.status === st)
+        && (min === 0 || (score !== null && score >= min));
+      r.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    opts.count.textContent = 'Showing ' + shown + ' of ' + rows.length + ' ' + opts.noun + '.';
+  }
+  opts.search.addEventListener('input', apply);
+  if (opts.status) opts.status.addEventListener('change', apply);
+  if (opts.slider) opts.slider.addEventListener('input', function () {
+    document.getElementById('score-val').textContent = opts.slider.value + '%';
+    apply();
+  });
+  apply();
+  return rows;
+}
+var attemptRows = wireFilter({
+  table: 'attempts', noun: 'attempts',
+  search: document.getElementById('attempt-search'),
+  status: document.getElementById('attempt-status'),
+  slider: document.getElementById('attempt-score'),
+  count: document.getElementById('attempt-count')
+});
+wireFilter({
+  table: 'enrolments', noun: 'enrolments',
+  search: document.getElementById('enrol-search'),
+  status: document.getElementById('enrol-status'),
+  count: document.getElementById('enrol-count')
+});
+
+/* ---- Sortable attempt columns (click toggles direction; blanks last) ---- */
+var sortState = {};
+document.querySelectorAll('#attempts th button[data-sort]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var key = btn.dataset.sort;
+    sortState[key] = sortState[key] === 'desc' ? 'asc' : 'desc';
+    document.querySelectorAll('#attempts th .arrow').forEach(function (a) { a.textContent = ''; });
+    btn.querySelector('.arrow').textContent = sortState[key] === 'desc' ? ' ↓' : ' ↑';
+    var tbody = document.querySelector('#attempts tbody');
+    attemptRows.slice().sort(function (a, b) {
+      var av = a.dataset[key] === '' ? null : parseInt(a.dataset[key], 10);
+      var bv = b.dataset[key] === '' ? null : parseInt(b.dataset[key], 10);
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      return sortState[key] === 'desc' ? bv - av : av - bv;
+    }).forEach(function (r) { tbody.appendChild(r); });
+  });
+});
+
+/* ---- Tab-switch guard (same detection + limit as the original demo) ---- */
 let switches = 0, last = 0;
 function noteSwitch() {
   const now = Date.now(); if (now - last < 800) return; last = now; switches++;
   document.getElementById('switch-status').textContent =
     'Tab switches detected on this page: ' + switches +
     (switches > 3 ? ' — in the real app this attempt would now be LOCKED.' : ' (limit 3)');
+  document.querySelectorAll('.dots i').forEach(function (d, i) {
+    d.className = switches > 3 ? 'over' : (i < switches ? 'hit' : '');
+  });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') noteSwitch(); });
 window.addEventListener('blur', noteSwitch);
