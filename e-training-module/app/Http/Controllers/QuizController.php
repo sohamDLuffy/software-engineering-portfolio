@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 use App\Http\Requests\StoreQuizRequest;
 use App\Http\Requests\SubmitQuizRequest;
+use App\Models\Course;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Services\CertificationService;
@@ -13,7 +14,11 @@ class QuizController extends Controller
 {
     public function store(StoreQuizRequest $request): RedirectResponse
     {
-        $quiz = Quiz::create($request->validated());
+        $data = array_filter($request->validated(), fn ($v) => $v !== null);
+        $course = Course::findOrFail($data['course_id']);
+        abort_unless($request->user()->isAdmin() || $course->created_by === $request->user()->id,
+            403, 'Trainers can only add quizzes to their own courses.');
+        $quiz = Quiz::create($data);
         return redirect()->route('courses.show', $quiz->course)->with('status', 'Quiz created.');
     }
     public function show(Request $request, Quiz $quiz, QuizService $quizzes): View|RedirectResponse
@@ -47,7 +52,9 @@ class QuizController extends Controller
     }
     public function result(Request $request, Quiz $quiz, QuizAttempt $attempt): View
     {
-        abort_unless($attempt->user_id === $request->user()->id || $request->user()->isAdmin(), 403);
+        abort_unless($attempt->quiz_id === $quiz->id, 404);
+        abort_unless($attempt->user_id === $request->user()->id || $request->user()->isAdmin()
+            || $quiz->course->created_by === $request->user()->id, 403);
         $attempt->load('answers.question');
         return view('quizzes.result', compact('quiz', 'attempt'));
     }

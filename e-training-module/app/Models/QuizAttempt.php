@@ -23,7 +23,13 @@ class QuizAttempt extends Model
     /** Questions in this attempt's (possibly randomised) presentation order. */
     public function orderedQuestions()
     {
-        $ids = $this->question_order ?? [];
-        return Question::whereIn('id', $ids)->get()->sortBy(fn ($q) => array_search($q->id, $ids))->values();
+        $ids = array_map('intval', $this->question_order ?? []);
+        if ($ids === []) {
+            // Legacy attempt without a persisted order: show the quiz's
+            // questions rather than a blank quiz page.
+            return $this->quiz->questions()->get();
+        }
+        return Question::whereIn('id', $ids)->get()
+            ->sortBy(fn ($q) => array_search($q->id, $ids, true))->values();
     }
 }

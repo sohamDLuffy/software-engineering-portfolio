@@ -11,8 +11,10 @@ class Actor:
 
 def get_actor(x_demo_user:str=Header(default="demo.rep@example.com"),
               x_demo_role:str=Header(default="SalesRep"))->Actor:
-    try: role=UserRole(x_demo_role)
-    except ValueError: raise HTTPException(400,f"Unknown role {x_demo_role!r}; use Admin|Manager|SalesRep")
+    # Case-insensitive ('manager', 'SALESREP' work); unknown roles still 400.
+    role={r.value.lower():r for r in UserRole}.get(x_demo_role.strip().lower())
+    if role is None:
+        raise HTTPException(400,f"Unknown role {x_demo_role!r}; use Admin|Manager|SalesRep")
     return Actor(x_demo_user,role)
 
 def require_roles(*roles:UserRole):

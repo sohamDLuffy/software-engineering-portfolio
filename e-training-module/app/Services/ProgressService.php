@@ -54,14 +54,25 @@ class ProgressService
 
     public function canAccessLesson(Enrollment $enrollment, Lesson $lesson): bool
     {
-        $previous = $this->previousLesson($enrollment->course, $lesson);
-        if ($previous === null) {
+        $ids = $enrollment->course->orderedLessons()->pluck('id')->all();
+        $position = array_search($lesson->id, $ids, true);
+        if ($position === false) {
+            // Not in this enrollment's course at all. Previously this fell
+            // through previousLesson() === null and was treated as the
+            // (always open) first lesson — a cross-course locking bypass.
+            return false;
+        }
+        if ($position === 0) {
             return true; // first lesson is always open to an enrolled recruit
         }
-        return LessonProgress::where('enrollment_id', $enrollment->id)
-            ->where('lesson_id', $previous->id)
+        // Every earlier lesson must be complete, not just the immediate
+        // predecessor, so inconsistent/legacy progress rows cannot skip.
+        $earlierIds = array_slice($ids, 0, $position);
+        $completed = LessonProgress::where('enrollment_id', $enrollment->id)
+            ->whereIn('lesson_id', $earlierIds)
             ->where('status', ProgressStatus::Completed)
-            ->exists();
+            ->count();
+        return $completed === count($earlierIds);
     }
 
     public function markLessonComplete(Enrollment $enrollment, Lesson $lesson): LessonProgress
@@ -74,11 +85,16 @@ class ProgressService
                 ['enrollment_id' => $enrollment->id, 'lesson_id' => $lesson->id],
                 ['user_id' => $enrollment->user_id],
             );
-            $progress->update(['status' => ProgressStatus::Completed, 'completed_at' => now()]);
+            // Idempotent re-completion keeps the original completion time.
+            $progress->update([
+                'status' => ProgressStatus::Completed,
+                'completed_at' => $progress->completed_at ?? now(),
+            ]);
 
             // Unlock exactly the next lesson in sequence.
             $ids = $enrollment->course->orderedLessons()->pluck('id')->all();
-            $nextId = $ids[array_search($lesson->id, $ids, true) + 1] ?? null;
+            $position = array_search($lesson->id, $ids, true);
+            $nextId = $position === false ? null : ($ids[$position + 1] ?? null);
             if ($nextId !== null) {
                 LessonProgress::where('enrollment_id', $enrollment->id)
                     ->where('lesson_id', $nextId)
@@ -92,13 +108,18 @@ class ProgressService
 
     public function progressPercent(Enrollment $enrollment): int
     {
-        $total = $enrollment->course->orderedLessons()->count();
+        $lessonIds = $enrollment->course->orderedLessons()->pluck('id')->all();
+        $total = count($lessonIds);
         if ($total === 0) {
             return 0;
         }
+        // Only count this course's lessons: stale/foreign progress rows
+        // must not inflate progress (previously >100% / false 100% was
+        // possible, which also feeds certification eligibility).
         $done = LessonProgress::where('enrollment_id', $enrollment->id)
+            ->whereIn('lesson_id', $lessonIds)
             ->where('status', ProgressStatus::Completed)->count();
-        return (int) round($done / $total * 100);
+        return min(100, (int) round($done / $total * 100));
     }
 
     public function allLessonsCompleted(Enrollment $enrollment): bool
@@ -113,7 +134,8 @@ class ProgressService
             return;
         }
         $enrollment->update($this->allLessonsCompleted($enrollment)
-            ? ['status' => EnrollmentStatus::Completed, 'completed_at' => now()]
-            : ['status' => EnrollmentStatus::InProgress]);
+            ? ['status' => EnrollmentStatus::Completed,
+               'completed_at' => $enrollment->completed_at ?? now()]
+            : ['status' => EnrollmentStatus::InProgress, 'completed_at' => null]);
     }
 }

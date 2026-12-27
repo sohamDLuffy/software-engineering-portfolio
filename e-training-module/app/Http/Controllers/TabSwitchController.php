@@ -16,6 +16,8 @@ class TabSwitchController extends Controller
         $attempt = isset($data['quiz_attempt_id'])
             ? QuizAttempt::where('user_id', $request->user()->id)->find($data['quiz_attempt_id'])
             : null;
+        abort_if(isset($data['quiz_attempt_id']) && $attempt === null, 403,
+            'Quiz attempt does not belong to this user.');
         $quizzes->recordTabSwitch($request->user(), $attempt, $data['event_type']);
         $attempt?->refresh();
         return response()->json([

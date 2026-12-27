@@ -119,13 +119,18 @@ erDiagram
   (`due_soon → overdue → escalated (>3d) → critical (>7d)`).
 - **Customers & contacts**, **products & inventory** (available = on-hand −
   reserved; low-stock vs reorder level; guarded stock adjustments),
-  **sales orders** that reserve stock and reject overselling.
+  **sales orders** with a stock lifecycle: Draft reserves nothing,
+  Confirmed reserves stock and rejects overselling (including products
+  with no inventory record), Cancelled releases the reservation, and
+  Fulfilled ships it (on-hand and reserved both drop).
 - **Dashboard KPIs** — totals, conversion rate, open/won pipeline value,
   overdue follow-ups, low-stock count — plus funnel, top customers and
   monthly sales, all from explicit SQL.
 - **Search / filter / pagination / sorting** on list endpoints (in SQL).
 - **CSV import/export** for leads with per-row error reporting (valid rows
-  import even if some rows fail) — the bulk-entry automation.
+  import even if some rows fail) — the bulk-entry automation. Export →
+  import round-trips stage, probability, customer/owner and lost_reason
+  (id/created_at regenerate); non-finite amounts are rejected per-row.
 - **Audit log** of creates, transitions, imports, stock adjustments, deletes.
 - **Role auth stub** — `Admin` / `Manager` / `SalesRep` policies per endpoint
   (e.g. deletes and CSV import need Manager+). Demo header-based; see Limitations.
@@ -186,11 +191,15 @@ pip install -r requirements.txt   # includes pytest + httpx
 python -m pytest -q
 ```
 
-Tests cover pipeline transition rules, overdue/escalation logic, dashboard KPI
-maths, CSV parsing/export, inventory stock rules, and end-to-end API behaviour
-(search/pagination, transition validation, role gating, CSV round-trip,
-overdue/low-stock endpoints, order stock reservation/oversell rejection)
-against a throwaway SQLite database with the fictional seed.
+Tests (46) cover pipeline transition rules (full 7×7 matrix),
+overdue/escalation logic and boundaries, dashboard KPI SQL vs Python
+recomputation (KPIs, funnel, top customers, monthly sales), CSV
+parsing/export/round-trip, inventory and order stock lifecycle
+(reserve/cancel/fulfil/draft, oversell and duplicate-line rejection),
+auth role matrix, FK-orphan and delete-conflict handling, and
+`database/schema.sql` + `seed.sql` + `queries.sql` execution with
+constraint checks — against a throwaway SQLite database with the
+fictional seed.
 
 ## Project layout
 

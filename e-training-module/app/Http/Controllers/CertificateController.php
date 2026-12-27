@@ -28,6 +28,7 @@ class CertificateController extends Controller
     }
     public function claim(Request $request, CertificationService $certs): RedirectResponse
     {
+        $request->validate(['enrollment_id' => ['required', 'integer']]);
         $enrollment = $request->user()->enrollments()->findOrFail($request->integer('enrollment_id'));
         try {
             $certificate = $certs->issueCertificate($enrollment);

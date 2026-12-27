@@ -46,7 +46,10 @@
     const now = Date.now();
     if (now - lastSent < 800) return; // blur + visibilitychange often pair up
     lastSent = now;
-    const payload = JSON.stringify({ quiz_attempt_id: attemptId, event_type: eventType });
+    // _token must ride in the payload: sendBeacon cannot set the
+    // X-CSRF-TOKEN header, and without it Laravel's CSRF middleware
+    // rejects the beacon (419) while sendBeacon still reports success.
+    const payload = JSON.stringify({ quiz_attempt_id: attemptId, event_type: eventType, _token: csrf });
     // sendBeacon survives the tab actually being hidden; fall back to fetch.
     const beacon = new Blob([payload], { type: 'application/json' });
     if (!(navigator.sendBeacon && navigator.sendBeacon(endpoint, beacon))) {

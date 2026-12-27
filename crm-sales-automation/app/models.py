@@ -65,6 +65,7 @@ class Lead(Base):
     __tablename__="leads"
     __table_args__=(
         CheckConstraint("estimated_value >= 0",name="ck_lead_value_nonneg"),
+        CheckConstraint("probability BETWEEN 0 AND 100",name="ck_lead_probability"),
         Index("ix_leads_stage_owner","stage","owner_id"),
         Index("ix_leads_stage_created","stage","created_at"),
     )
@@ -77,7 +78,7 @@ class Lead(Base):
     source:Mapped[LeadSource]=mapped_column(Enum(LeadSource,native_enum=False,length=20,values_callable=lambda e:[m.value for m in e]),default=LeadSource.WEB,index=True)
     stage:Mapped[LeadStage]=mapped_column(Enum(LeadStage,native_enum=False,length=20,values_callable=lambda e:[m.value for m in e]),default=LeadStage.NEW,index=True)
     estimated_value:Mapped[Decimal]=mapped_column(Numeric(14,2),default=Decimal("0"))
-    probability:Mapped[int]=mapped_column(Integer,default=10)  # 0..100, validated in schemas
+    probability:Mapped[int]=mapped_column(Integer,default=10)  # 0..100, schema + CHECK
     owner_id:Mapped[int|None]=mapped_column(ForeignKey("users.id"),index=True)
     expected_close_date:Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
     lost_reason:Mapped[str|None]=mapped_column(Text)
@@ -105,6 +106,7 @@ class FollowUpTask(Base):
 
 class Product(Base):
     __tablename__="products"
+    __table_args__=(CheckConstraint("unit_price >= 0",name="ck_product_price_nonneg"),)
     id:Mapped[int]=mapped_column(primary_key=True)
     sku:Mapped[str]=mapped_column(String(60),unique=True,index=True)
     name:Mapped[str]=mapped_column(String(200),index=True)
@@ -116,6 +118,9 @@ class Product(Base):
 class InventoryItem(Base):
     __tablename__="inventory_items"
     __table_args__=(CheckConstraint("quantity_on_hand >= 0",name="ck_stock_nonneg"),
+                    CheckConstraint("quantity_reserved >= 0",name="ck_reserved_nonneg"),
+                    CheckConstraint("quantity_reserved <= quantity_on_hand",
+                                    name="ck_reserved_le_on_hand"),
                     CheckConstraint("reorder_level >= 0",name="ck_reorder_nonneg"),
                     UniqueConstraint("product_id","warehouse",name="uq_product_warehouse"))
     id:Mapped[int]=mapped_column(primary_key=True)

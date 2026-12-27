@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from ..audit import log_audit
 from ..database import get_db
-from ..models import FollowUpStatus, FollowUpTask
+from ..models import Customer, FollowUpStatus, FollowUpTask, Lead, User
 from ..schemas import FollowUpIn, FollowUpOut
 from ..security import Actor, any_role
 from ..services.followups import escalation_level, is_overdue
@@ -34,6 +34,11 @@ def list_followups(db:Session=Depends(get_db),actor:Actor=Depends(any_role),
 
 @router.post("",status_code=201,response_model=FollowUpOut)
 def create_followup(payload:FollowUpIn,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    for ref,model,label in ((payload.lead_id,Lead,"Lead"),
+                            (payload.customer_id,Customer,"Customer"),
+                            (payload.assignee_id,User,"Assignee (user)")):
+        if ref is not None and not db.get(model,ref):
+            raise HTTPException(404,f"{label} not found")
     t=FollowUpTask(**payload.model_dump()); db.add(t); db.flush()
     log_audit(db,actor,"create","follow_up",t.id,t.title); db.commit(); db.refresh(t); return _out(t)
 
@@ -41,5 +46,9 @@ def create_followup(payload:FollowUpIn,db:Session=Depends(get_db),actor:Actor=De
 def complete(task_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
     t=db.get(FollowUpTask,task_id)
     if not t: raise HTTPException(404,"Follow-up not found")
+    if t.status==FollowUpStatus.DONE:
+        return _out(t)  # idempotent: keep the original completed_at
+    if t.status==FollowUpStatus.CANCELLED:
+        raise HTTPException(409,"Cancelled follow-up cannot be completed")
     t.status=FollowUpStatus.DONE; t.completed_at=datetime.now(timezone.utc)
     log_audit(db,actor,"complete","follow_up",t.id); db.commit(); db.refresh(t); return _out(t)

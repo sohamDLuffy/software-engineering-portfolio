@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS inventory_items (
   quantity_reserved INTEGER NOT NULL DEFAULT 0 CHECK (quantity_reserved >= 0),
   reorder_level INTEGER NOT NULL DEFAULT 10 CHECK (reorder_level >= 0),
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (quantity_reserved <= quantity_on_hand),  -- available can never go negative
   UNIQUE (product_id, warehouse)
 );
 CREATE INDEX IF NOT EXISTS ix_inventory_product ON inventory_items(product_id);

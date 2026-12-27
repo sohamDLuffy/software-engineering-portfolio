@@ -1,6 +1,6 @@
 # E-Training Module
 
-**Full-stack internal eLearning platform for new-recruit onboarding** — PHP · Laravel 11 · MySQL
+**Full-stack internal eLearning platform for new-recruit onboarding** — PHP · Laravel 12 · MySQL
 *(resume project, May 2026)*
 
 > **Clean-room recreation.** The original project was built inside a company
@@ -200,9 +200,9 @@ tests/                Feature + Unit PHPUnit suites
   email delivery would be the production path.
 - This recreation omits framework boilerplate that `composer create-project`
   generates (full `config/*`, Vite setup); `composer install` plus the
-  stock Laravel 11 skeleton conventions in `bootstrap/app.php` cover it.
+  stock Laravel 12 skeleton conventions in `bootstrap/app.php` cover it.
   If `artisan` complains about missing config files in your environment,
-  copy the defaults from a fresh Laravel 11 app — no application code
+  copy the defaults from a fresh Laravel 12 app — no application code
   depends on customised config beyond `config/etraining.php`.
 
 ## License

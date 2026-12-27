@@ -1,0 +1,43 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Test: CRM (pytest)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": [
+        "tests",
+        "-q"
+      ],
+      "cwd": "${workspaceFolder}/crm-sales-automation",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Run: CRM FastAPI",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--reload",
+        "--port",
+        "8000"
+      ],
+      "cwd": "${workspaceFolder}/crm-sales-automation",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Test: E-Training (PHPUnit)",
+      "type": "php",
+      "request": "launch",
+      "program": "${workspaceFolder}/e-training-module/vendor/bin/phpunit",
+      "args": [
+        "--testdox"
+      ],
+      "cwd": "${workspaceFolder}/e-training-module",
+      "console": "integratedTerminal"
+    }
+  ]
+}

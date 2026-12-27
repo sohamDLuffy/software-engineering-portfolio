@@ -7,6 +7,7 @@ from ..models import InventoryItem, Product
 from ..schemas import InventoryIn, InventoryOut, ProductIn, StockAdjustIn
 from ..security import Actor, any_role, manager_up
 from ..services.inventory import adjust
+from .common import like_pattern
 router=APIRouter(prefix="/api/inventory",tags=["inventory"])
 
 def _out(item:InventoryItem)->InventoryOut:
@@ -23,7 +24,9 @@ def list_inventory(db:Session=Depends(get_db),actor:Actor=Depends(any_role),
                    page:int=Query(1,ge=1),page_size:int=Query(50,ge=1,le=100)):
     # joinedload avoids N+1 when rendering product name/SKU per row.
     stmt=select(InventoryItem).options(joinedload(InventoryItem.product)).join(Product)
-    if q: stmt=stmt.where(Product.name.ilike(f"%{q}%")|Product.sku.ilike(f"%{q}%"))
+    if q:
+        pat=like_pattern(q)
+        stmt=stmt.where(Product.name.ilike(pat,escape="\\")|Product.sku.ilike(pat,escape="\\"))
     if low_stock_only:
         stmt=stmt.where(InventoryItem.quantity_on_hand-InventoryItem.quantity_reserved
                         <=InventoryItem.reorder_level)
@@ -41,7 +44,14 @@ def create_product(payload:ProductIn,db:Session=Depends(get_db),actor:Actor=Depe
 @router.post("",status_code=201,response_model=InventoryOut)
 def create_item(payload:InventoryIn,db:Session=Depends(get_db),actor:Actor=Depends(manager_up)):
     if not db.get(Product,payload.product_id): raise HTTPException(404,"Product not found")
-    item=InventoryItem(**payload.model_dump()); db.add(item); db.commit(); db.refresh(item)
+    if db.scalar(select(InventoryItem).where(
+            InventoryItem.product_id==payload.product_id,
+            InventoryItem.warehouse==payload.warehouse)):
+        raise HTTPException(409,"Inventory item already exists for this product+warehouse")
+    item=InventoryItem(**payload.model_dump()); db.add(item); db.flush()
+    log_audit(db,actor,"create","inventory",item.id,
+              f"product={payload.product_id} warehouse={payload.warehouse}")
+    db.commit(); db.refresh(item)
     return _out(item)
 
 @router.post("/{item_id}/adjust",response_model=InventoryOut)

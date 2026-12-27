@@ -2,11 +2,17 @@
     "name": "soham-dhuri/e-training-module",
     "type": "project",
     "description": "Clean-room recreation of an internal eLearning platform for new-recruit onboarding (Laravel, MySQL).",
-    "keywords": ["laravel", "elearning", "lms", "onboarding", "php"],
+    "keywords": [
+        "laravel",
+        "elearning",
+        "lms",
+        "onboarding",
+        "php"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "laravel/framework": "^11.0",
+        "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.9"
     },
@@ -44,7 +50,9 @@
         ]
     },
     "extra": {
-        "laravel": { "dont-discover": [] }
+        "laravel": {
+            "dont-discover": []
+        }
     },
     "config": {
         "optimize-autoloader": true,

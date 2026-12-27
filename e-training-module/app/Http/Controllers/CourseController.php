@@ -10,14 +10,18 @@ class CourseController extends Controller
 {
     public function index(Request $request): View
     {
-        $courses = $request->user()->isRecruit()
-            ? Course::published()->withCount('modules')->get()
-            : Course::withCount('modules')->get();
+        $user = $request->user();
+        $courses = Course::withCount('modules')
+            ->when($user->isRecruit(), fn ($q) => $q->published())
+            ->when($user->isTrainer(), fn ($q) => $q->where(
+                fn ($q) => $q->published()->orWhere('created_by', $user->id)))
+            ->get();
         return view('courses.index', compact('courses'));
     }
     public function store(StoreCourseRequest $request): RedirectResponse
     {
-        $course = Course::create([...$request->validated(), 'created_by' => $request->user()->id]);
+        $data = array_filter($request->validated(), fn ($v) => $v !== null);
+        $course = Course::create([...$data, 'created_by' => $request->user()->id]);
         return redirect()->route('courses.show', $course)->with('status', 'Course created.');
     }
     public function show(Request $request, Course $course, ProgressService $progress): View
@@ -32,7 +36,7 @@ class CourseController extends Controller
     public function update(StoreCourseRequest $request, Course $course): RedirectResponse
     {
         $this->authorize('update', $course);
-        $course->update($request->validated());
+        $course->update(array_filter($request->validated(), fn ($v) => $v !== null));
         return back()->with('status', 'Course updated.');
     }
     public function destroy(Course $course): RedirectResponse

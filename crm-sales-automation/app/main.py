@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.exc import IntegrityError
 from fastapi.staticfiles import StaticFiles
 from .database import Base, SessionLocal, engine
 from .routers import auth, customers, dashboard, followups, inventory, leads, orders
@@ -21,6 +22,15 @@ app=FastAPI(title="CRM Sales Automation (clean-room recreation)",version="1.0.0"
 for r in (leads.router,customers.router,followups.router,inventory.router,
           orders.router,dashboard.router,auth.router):
     app.include_router(r)
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request:Request, exc:IntegrityError):
+    # Safety net (routers validate references/conflicts explicitly first):
+    # a DB constraint violation is a client conflict, never a bare 500.
+    # The get_db dependency closes/rolls back the session afterwards.
+    return JSONResponse(status_code=409,
+                        content={"detail":"Database constraint conflict "
+                                          "(duplicate or still-referenced record)"})
 
 @app.get("/health",tags=["meta"])
 def health(): return {"status":"ok"}

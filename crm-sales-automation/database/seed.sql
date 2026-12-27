@@ -12,21 +12,21 @@ INSERT INTO customers (id,name,industry,city,email,owner_id) VALUES
  (3,'Kite & Co Studio (fictional)','Design','Mumbai','studio@kite.example',4),
  (4,'Sahyadri Foods (fictional)','FMCG','Nashik','sales@sahyadri.example',3),
  (5,'OrbitFit Gyms (fictional)','Fitness','Navi Mumbai','team@orbitfit.example',4);
-INSERT INTO leads (id,title,customer_id,contact_name,email,source,stage,estimated_value,probability,owner_id,created_at) VALUES
- (1,'POS rollout - 12 stores',1,'Contact 1 (fictional)','lead1@example.com','Referral','Negotiation',450000,85,3,datetime('now','-20 days')),
- (2,'Warehouse tracking pilot',2,'Contact 2 (fictional)','lead2@example.com','Web','Proposal',280000,65,3,datetime('now','-18 days')),
- (3,'Brand site + CRM enquiry',3,'Contact 3 (fictional)','lead3@example.com','Campaign','Qualified',120000,45,4,datetime('now','-16 days')),
- (4,'Distributor onboarding',4,'Contact 4 (fictional)','lead4@example.com','WalkIn','Contacted',200000,25,3,datetime('now','-14 days')),
- (5,'Membership CRM migration',5,'Contact 5 (fictional)','lead5@example.com','Web','New',95000,10,4,datetime('now','-12 days')),
- (6,'Inventory module renewal',1,'Contact 6 (fictional)','lead6@example.com','Referral','Won',310000,100,3,datetime('now','-10 days')),
- (7,'Legacy billing replacement',2,'Contact 7 (fictional)','lead7@example.com','Other','Lost',150000,0,4,datetime('now','-8 days')),
- (8,'Franchise sales pipeline',5,'Contact 8 (fictional)','lead8@example.com','Campaign','Proposal',390000,65,3,datetime('now','-6 days'));
-INSERT INTO follow_up_tasks (lead_id,assignee_id,title,due_at,status,priority) VALUES
- (1,3,'Send revised commercial terms',datetime('now','-5 days'),'Pending','Urgent'),
- (2,3,'Confirm pilot success criteria',datetime('now','-1 day'),'Pending','High'),
- (3,4,'Discovery call',datetime('now','+6 hours'),'Pending','Medium'),
- (4,3,'Share distributor price list',datetime('now','+2 days'),'Pending','Medium'),
- (6,3,'Kickoff scheduling',datetime('now','-2 days'),'Done','Low');
+INSERT INTO leads (id,title,customer_id,contact_name,email,source,stage,estimated_value,probability,owner_id,lost_reason,created_at) VALUES
+ (1,'POS rollout - 12 stores',1,'Contact 1 (fictional)','lead1@example.com','Referral','Negotiation',450000,85,3,NULL,datetime('now','-20 days')),
+ (2,'Warehouse tracking pilot',2,'Contact 2 (fictional)','lead2@example.com','Web','Proposal',280000,65,3,NULL,datetime('now','-18 days')),
+ (3,'Brand site + CRM enquiry',3,'Contact 3 (fictional)','lead3@example.com','Campaign','Qualified',120000,45,4,NULL,datetime('now','-16 days')),
+ (4,'Distributor onboarding',4,'Contact 4 (fictional)','lead4@example.com','WalkIn','Contacted',200000,25,3,NULL,datetime('now','-14 days')),
+ (5,'Membership CRM migration',5,'Contact 5 (fictional)','lead5@example.com','Web','New',95000,10,4,NULL,datetime('now','-12 days')),
+ (6,'Inventory module renewal',1,'Contact 6 (fictional)','lead6@example.com','Referral','Won',310000,100,3,NULL,datetime('now','-10 days')),
+ (7,'Legacy billing replacement',2,'Contact 7 (fictional)','lead7@example.com','Other','Lost',150000,0,4,'Budget deferred (fictional)',datetime('now','-8 days')),
+ (8,'Franchise sales pipeline',5,'Contact 8 (fictional)','lead8@example.com','Campaign','Proposal',390000,65,3,NULL,datetime('now','-6 days'));
+INSERT INTO follow_up_tasks (lead_id,assignee_id,title,due_at,status,priority,completed_at) VALUES
+ (1,3,'Send revised commercial terms',datetime('now','-5 days'),'Pending','Urgent',NULL),
+ (2,3,'Confirm pilot success criteria',datetime('now','-1 day'),'Pending','High',NULL),
+ (3,4,'Discovery call',datetime('now','+6 hours'),'Pending','Medium',NULL),
+ (4,3,'Share distributor price list',datetime('now','+2 days'),'Pending','Medium',NULL),
+ (6,3,'Kickoff scheduling',datetime('now','-2 days'),'Done','Low',datetime('now','-2 days'));
 INSERT INTO products (id,sku,name,category,unit_price) VALUES
  (1,'SKU-POS-01','POS Terminal (fictional)','Hardware',25000),
  (2,'SKU-SCN-02','Barcode Scanner (fictional)','Hardware',4500),

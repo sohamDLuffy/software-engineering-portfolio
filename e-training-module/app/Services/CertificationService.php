@@ -5,6 +5,7 @@ use App\Enums\EnrollmentStatus;
 use App\Models\AuditLog;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -52,23 +53,31 @@ class CertificationService
 
     public function issueCertificate(Enrollment $enrollment): Certificate
     {
-        $existing = $enrollment->certificate()->whereNull('revoked_at')->first();
-        if ($existing) {
-            return $existing; // idempotent: never issue duplicates
-        }
-        if (! $this->isEligible($enrollment)) {
-            throw new RuntimeException('Recruit is not yet eligible for certification.');
-        }
-        $certificate = Certificate::create([
-            'user_id' => $enrollment->user_id,
-            'course_id' => $enrollment->course_id,
-            'enrollment_id' => $enrollment->id,
-            'certificate_number' => $this->generateNumber(),
-            'issued_at' => now(),
-        ]);
-        $enrollment->update(['status' => EnrollmentStatus::Certified]);
-        AuditLog::record($enrollment->user, 'certificate.issued', $certificate);
-        return $certificate;
+        // Transaction + row lock: concurrent claims (double-click, quiz
+        // auto-issue racing a manual claim) must not both pass the
+        // existing-certificate check and issue duplicates. Note the
+        // (enrollment_id, revoked_at) unique index alone cannot enforce
+        // this, because NULL revoked_at values are distinct in MySQL/SQLite.
+        return DB::transaction(function () use ($enrollment) {
+            $enrollment = Enrollment::whereKey($enrollment->id)->lockForUpdate()->firstOrFail();
+            $existing = $enrollment->certificate()->whereNull('revoked_at')->first();
+            if ($existing) {
+                return $existing; // idempotent: never issue duplicates
+            }
+            if (! $this->isEligible($enrollment)) {
+                throw new RuntimeException('Recruit is not yet eligible for certification.');
+            }
+            $certificate = Certificate::create([
+                'user_id' => $enrollment->user_id,
+                'course_id' => $enrollment->course_id,
+                'enrollment_id' => $enrollment->id,
+                'certificate_number' => $this->generateNumber(),
+                'issued_at' => now(),
+            ]);
+            $enrollment->update(['status' => EnrollmentStatus::Certified]);
+            AuditLog::record($enrollment->user, 'certificate.issued', $certificate);
+            return $certificate;
+        });
     }
 
     public function generateNumber(): string

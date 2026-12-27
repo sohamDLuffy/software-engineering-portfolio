@@ -22,6 +22,7 @@ class UserController extends Controller
     {
         $this->authorize('archive', $user);
         $user->update(['is_archived' => true, 'archived_at' => now(), 'archived_by' => $request->user()->id]);
+        $user->tokens()->delete(); // revoke API tokens; web login is blocked by middleware
         AuditLog::record($request->user(), 'user.archived', $user, ['reason' => $request->input('reason')]);
         return back()->with('status', $user->name.' archived. Records retained, login disabled.');
     }

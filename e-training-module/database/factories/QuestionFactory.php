@@ -7,7 +7,7 @@ class QuestionFactory extends Factory
 {
     public function definition(): array
     {
-        return ['quiz_id' => Quiz::factory(), 'prompt' => fake()->sentence().?',
+        return ['quiz_id' => Quiz::factory(), 'prompt' => fake()->sentence().'?',
             'options' => ['Alpha','Beta','Gamma','Delta'], 'correct_option_index' => 0, 'sort_order' => 1];
     }
 }

@@ -21,27 +21,47 @@ class QuizService
 {
     public function startAttempt(User $user, Quiz $quiz, ?Enrollment $enrollment = null): QuizAttempt
     {
-        $used = QuizAttempt::where('quiz_id', $quiz->id)->where('user_id', $user->id)
-            ->whereIn('status', [AttemptStatus::Passed, AttemptStatus::Failed, AttemptStatus::Locked])
-            ->count();
-        if ($quiz->max_attempts !== null && $used >= $quiz->max_attempts) {
-            throw new RuntimeException('Maximum quiz attempts reached.');
+        if ($user->is_archived) {
+            throw new RuntimeException('Archived users cannot start quiz attempts.');
         }
-        // Resume an open attempt instead of creating a parallel one.
-        $open = QuizAttempt::where('quiz_id', $quiz->id)->where('user_id', $user->id)
-            ->where('status', AttemptStatus::InProgress)->first();
-        if ($open) {
-            return $open;
+        if ($enrollment !== null
+            && ($enrollment->user_id !== $user->id || $enrollment->course_id !== $quiz->course_id)) {
+            throw new RuntimeException('Enrollment does not match this user and quiz.');
         }
-        $ids = $quiz->questions()->pluck('id')->all();
-        $order = $quiz->randomise_questions ? $this->shuffled($ids) : $ids;
+        return DB::transaction(function () use ($user, $quiz, $enrollment) {
+            // Lock the quiz row so concurrent starts cannot both pass the
+            // max-attempts / open-attempt checks and create parallel attempts.
+            Quiz::whereKey($quiz->id)->lockForUpdate()->first();
 
-        return QuizAttempt::create([
-            'quiz_id' => $quiz->id, 'user_id' => $user->id,
-            'enrollment_id' => $enrollment?->id,
-            'status' => AttemptStatus::InProgress,
-            'question_order' => $order, 'started_at' => now(),
-        ]);
+            // Resume an open attempt instead of creating a parallel one.
+            // This comes before the max-attempts check: resuming does not
+            // consume a new attempt.
+            $open = QuizAttempt::where('quiz_id', $quiz->id)->where('user_id', $user->id)
+                ->where('status', AttemptStatus::InProgress)->first();
+            if ($open) {
+                return $open;
+            }
+            $used = QuizAttempt::where('quiz_id', $quiz->id)->where('user_id', $user->id)
+                ->whereIn('status', [AttemptStatus::Passed, AttemptStatus::Failed, AttemptStatus::Locked])
+                ->count();
+            if ($quiz->max_attempts !== null && $used >= $quiz->max_attempts) {
+                throw new RuntimeException('Maximum quiz attempts reached.');
+            }
+            $ids = $quiz->questions()->pluck('id')->all();
+            if ($ids === []) {
+                // An empty quiz would otherwise consume an attempt and
+                // always score 0 on submit.
+                throw new RuntimeException('This quiz has no questions yet.');
+            }
+            $order = $quiz->randomise_questions ? $this->shuffled($ids) : $ids;
+
+            return QuizAttempt::create([
+                'quiz_id' => $quiz->id, 'user_id' => $user->id,
+                'enrollment_id' => $enrollment?->id,
+                'status' => AttemptStatus::InProgress,
+                'question_order' => $order, 'started_at' => now(),
+            ]);
+        });
     }
 
     /** Fisher-Yates shuffle; injectable randomness keeps unit tests honest. */
@@ -61,14 +81,29 @@ class QuizService
      */
     public function submitAttempt(QuizAttempt $attempt, array $answers): QuizAttempt
     {
-        if ($attempt->status === AttemptStatus::Locked) {
-            throw new RuntimeException('Attempt is locked after repeated tab switches.');
-        }
-        if ($attempt->status !== AttemptStatus::InProgress) {
-            throw new RuntimeException('Attempt has already been submitted.');
-        }
         return DB::transaction(function () use ($attempt, $answers) {
-            $questions = $attempt->quiz->questions()->get();
+            // Re-read under lock: two concurrent submits (double-click,
+            // retry) must not both grade the same attempt.
+            $attempt = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->firstOrFail();
+            if ($attempt->status === AttemptStatus::Locked) {
+                throw new RuntimeException('Attempt is locked after repeated tab switches.');
+            }
+            if ($attempt->status !== AttemptStatus::InProgress) {
+                throw new RuntimeException('Attempt has already been submitted.');
+            }
+            // Grade exactly the questions persisted on the attempt — what
+            // the recruit saw. Questions added to the quiz after the
+            // attempt started are not graded; deleted ones drop out.
+            // Legacy attempts without a persisted order fall back to the
+            // quiz's current questions.
+            $orderIds = array_map('intval', $attempt->question_order ?? []);
+            $questions = $orderIds === []
+                ? $attempt->quiz->questions()->get()
+                : $attempt->quiz->questions()->whereIn('id', $orderIds)->get()
+                    ->sortBy(fn ($q) => array_search($q->id, $orderIds, true))->values();
+            if ($questions->isEmpty()) {
+                throw new RuntimeException('This quiz has no questions to grade.');
+            }
             $correct = 0;
             foreach ($questions as $question) {
                 $selected = isset($answers[$question->id]) ? (int) $answers[$question->id] : null;
@@ -79,8 +114,7 @@ class QuizService
                     ['selected_option_index' => $selected, 'is_correct' => $isCorrect],
                 );
             }
-            $total = max($questions->count(), 1);
-            $score = (int) round($correct / $total * 100);
+            $score = (int) round($correct / $questions->count() * 100);
             $attempt->update([
                 'score' => $score,
                 'status' => $score >= $attempt->quiz->passing_score
@@ -96,24 +130,36 @@ class QuizService
      * Record a tab-switch / window-blur event. Crossing the quiz's limit
      * locks the attempt server-side, so disabling JavaScript or ignoring
      * the warning cannot keep the attempt alive.
+     * The limit is the number of switches tolerated: with limit 3 the
+     * 4th switch locks the attempt.
      */
     public function recordTabSwitch(User $user, ?QuizAttempt $attempt, string $eventType = 'visibility_hidden'): TabSwitchEvent
     {
-        $event = TabSwitchEvent::create([
-            'user_id' => $user->id,
-            'quiz_attempt_id' => $attempt?->id,
-            'event_type' => $eventType,
-            'occurred_at' => now(),
-        ]);
-        if ($attempt && $attempt->status === AttemptStatus::InProgress) {
-            $attempt->increment('tab_switch_count');
-            $limit = $attempt->quiz->tab_switch_limit ?? config('etraining.tab_switch_limit', 3);
-            if ($attempt->fresh()->tab_switch_count > $limit) {
-                $attempt->update(['status' => AttemptStatus::Locked, 'submitted_at' => now()]);
-                AuditLog::record($user, 'quiz.locked_tab_switch', $attempt,
-                    ['tab_switch_count' => $attempt->tab_switch_count]);
-            }
+        if ($attempt !== null && $attempt->user_id !== $user->id) {
+            throw new RuntimeException('Tab-switch event does not belong to this user.');
         }
-        return $event;
+        return DB::transaction(function () use ($user, $attempt, $eventType) {
+            $event = TabSwitchEvent::create([
+                'user_id' => $user->id,
+                'quiz_attempt_id' => $attempt?->id,
+                'event_type' => $eventType,
+                'occurred_at' => now(),
+            ]);
+            if ($attempt) {
+                // Re-read under lock so concurrent beacons cannot lose
+                // increments or race past the lockout threshold.
+                $attempt = QuizAttempt::whereKey($attempt->id)->lockForUpdate()->first();
+                if ($attempt && $attempt->status === AttemptStatus::InProgress) {
+                    $attempt->increment('tab_switch_count');
+                    $limit = $attempt->quiz->tab_switch_limit ?? config('etraining.tab_switch_limit', 3);
+                    if ($attempt->tab_switch_count > $limit) {
+                        $attempt->update(['status' => AttemptStatus::Locked, 'submitted_at' => now()]);
+                        AuditLog::record($user, 'quiz.locked_tab_switch', $attempt,
+                            ['tab_switch_count' => $attempt->tab_switch_count]);
+                    }
+                }
+            }
+            return $event;
+        });
     }
 }

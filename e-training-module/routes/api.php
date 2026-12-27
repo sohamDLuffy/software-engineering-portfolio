@@ -5,7 +5,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['status' => 'ok']))->name('api.health');
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'not-archived'])->group(function () {
     Route::get('/user', fn (Request $request) => $request->user())->name('api.user');
     Route::get('/courses', [CourseController::class, 'index'])->name('api.courses.index');
     Route::get('/courses/{course}/progress', [CourseController::class, 'progress'])->name('api.courses.progress');

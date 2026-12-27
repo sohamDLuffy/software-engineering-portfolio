@@ -17,6 +17,8 @@ class AuthController extends Controller
         }
         if ($request->user()->is_archived) {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
             return back()->withErrors(['email' => 'This account has been archived.']);
         }
         $request->session()->regenerate();
