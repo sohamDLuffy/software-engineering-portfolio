@@ -1,0 +1,45 @@
+from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+from ..audit import log_audit
+from ..database import get_db
+from ..models import FollowUpStatus, FollowUpTask
+from ..schemas import FollowUpIn, FollowUpOut
+from ..security import Actor, any_role
+from ..services.followups import escalation_level, is_overdue
+from .common import paginate
+router=APIRouter(prefix="/api/follow-ups",tags=["follow-ups"])
+
+def _out(t:FollowUpTask)->FollowUpOut:
+    o=FollowUpOut.model_validate(t)
+    o.is_overdue=is_overdue(t.due_at,t.status); o.escalation=escalation_level(t.due_at,t.status)
+    return o
+
+@router.get("")
+def list_followups(db:Session=Depends(get_db),actor:Actor=Depends(any_role),
+                   status:FollowUpStatus|None=None,assignee_id:int|None=None,
+                   overdue_only:bool=False,page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100)):
+    stmt=select(FollowUpTask); count=select(func.count()).select_from(FollowUpTask)
+    conds=[]
+    if status: conds.append(FollowUpTask.status==status)
+    if assignee_id: conds.append(FollowUpTask.assignee_id==assignee_id)
+    if overdue_only:
+        conds += [FollowUpTask.status==FollowUpStatus.PENDING,
+                  FollowUpTask.due_at<datetime.now(timezone.utc)]
+    for c in conds: stmt=stmt.where(c); count=count.where(c)
+    total=db.scalar(count) or 0
+    rows=db.scalars(stmt.order_by(FollowUpTask.due_at).limit(page_size).offset((page-1)*page_size))
+    return paginate([_out(x) for x in rows],total,page,page_size)
+
+@router.post("",status_code=201,response_model=FollowUpOut)
+def create_followup(payload:FollowUpIn,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    t=FollowUpTask(**payload.model_dump()); db.add(t); db.flush()
+    log_audit(db,actor,"create","follow_up",t.id,t.title); db.commit(); db.refresh(t); return _out(t)
+
+@router.post("/{task_id}/complete",response_model=FollowUpOut)
+def complete(task_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    t=db.get(FollowUpTask,task_id)
+    if not t: raise HTTPException(404,"Follow-up not found")
+    t.status=FollowUpStatus.DONE; t.completed_at=datetime.now(timezone.utc)
+    log_audit(db,actor,"complete","follow_up",t.id); db.commit(); db.refresh(t); return _out(t)

@@ -1,0 +1,12 @@
+.env
+vendor/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+*.db
+*.sqlite
+storage/logs/
+bootstrap/cache/
+.pytest_cache/
+.muse-github-snapshot-sync.json*

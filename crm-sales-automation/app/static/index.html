@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Sales Automation — Dashboard</title>
+<link rel="stylesheet" href="/static/styles.css"></head><body>
+<header><h1>CRM Sales Automation</h1>
+<div class="sub">Clean-room recreation · fictional demo data · API docs at <a href="/docs" style="color:#38bdf8">/docs</a></div></header>
+<main>
+<section class="kpis" id="kpis"></section>
+<section class="card"><h2>Sales pipeline</h2><div class="kanban" id="kanban"></div></section>
+<section class="card"><h2>Leads</h2>
+<div class="toolbar"><input id="q" placeholder="Search title / contact / email">
+<select id="stage"><option value="">All stages</option></select>
+<button id="prev">Prev</button><span id="pageinfo"></span><button id="next">Next</button></div>
+<table><thead><tr><th>Title</th><th>Stage</th><th>Value (₹)</th><th>Prob.</th><th>Source</th></tr></thead>
+<tbody id="leads"></tbody></table></section>
+<section class="card"><h2>Overdue follow-ups</h2><div id="overdue"></div></section>
+<section class="card"><h2>Inventory</h2><div id="inventory"></div></section>
+</main><script src="/static/app.js"></script></body></html>

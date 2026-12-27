@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRM Sales Automation — Standalone Demo (fictional data)</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;padding:28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.card{background:#1e293b;border-radius:12px;padding:16px}.kpi b{font-size:26px;display:block}
+.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.col{background:#16213a;border-radius:10px;padding:10px}.col h3{color:#38bdf8;font-size:13px}
+.lead{background:#1e293b;border-radius:8px;padding:8px;margin-bottom:8px;font-size:13px}
+.muted{color:#94a3b8}.bad{color:#f87171}</style></head><body>
+<h1>CRM Sales Automation — standalone preview</h1>
+<p class="muted">Clean-room recreation · <b>all data fictional</b> · no server needed.
+Run the real app with <code>uvicorn app.main:app --reload</code>.</p>
+<section class="kpis" id="kpis"></section>
+<h2>Pipeline</h2><section class="kanban" id="kanban"></section>
+<h2>Attention</h2><div class="card">
+<p class="bad">2 overdue follow-ups (fictional) — oldest 5 days, escalated.</p>
+<p class="bad">1 low-stock item: Barcode Scanner (fictional), 5 available vs reorder level 10.</p></div>
+<script>
+const kpis=[["Total leads",8],["Conversion","50%"],["Open pipeline","₹15,35,000"],
+["Won value","₹3,10,000"],["Overdue follow-ups",2],["Low-stock items",1]];
+document.getElementById("kpis").innerHTML=kpis.map(([l,v])=>
+`<div class="card kpi"><b>${v}</b><span class="muted">${l}</span></div>`).join("");
+const stages=["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
+const leads=[["Membership CRM migration","New","₹95,000"],["Distributor onboarding","Contacted","₹2,00,000"],
+["Brand site + CRM enquiry","Qualified","₹1,20,000"],["Warehouse tracking pilot","Proposal","₹2,80,000"],
+["Franchise sales pipeline","Proposal","₹3,90,000"],["POS rollout — 12 stores","Negotiation","₹4,50,000"],
+["Inventory module renewal","Won","₹3,10,000"],["Legacy billing replacement","Lost","₹1,50,000"]];
+document.getElementById("kanban").innerHTML=stages.map(s=>
+`<div class="col"><h3>${s}</h3>${leads.filter(l=>l[1]===s)
+.map(l=>`<div class="lead">${l[0]} (fictional)<br>${l[2]}</div>`).join("")||"—"}</div>`).join("");
+</script></body></html>

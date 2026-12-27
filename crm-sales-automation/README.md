@@ -1,0 +1,227 @@
+# CRM Sales Automation System
+
+A full-stack CRM that automates **lead tracking, customer follow-ups and sales
+data pipelines** — pipeline kanban with validated stage transitions, overdue
+follow-up escalation, inventory / low-stock tracking, sales orders, a SQL-driven
+dashboard (KPIs, conversion funnel, top customers, monthly sales), CSV
+import/export, search/filter/pagination/sorting, an audit log, and role-based
+access (Admin / Manager / SalesRep).
+
+> **Honesty note — clean-room recreation.** The original project on Soham
+> Dhuri's resume was built in **C# with SQL Server (May 2025)**. The original
+> source files are unavailable and no proprietary company code or data is used
+> here. This repository is a clean-room recreation from the resume description,
+> **implemented in Python (FastAPI + SQLAlchemy) at Soham's request**, with
+> **entirely fictional seed data** (invented companies/people, `example.com`
+> emails). The resume states the original system *"reduced manual data entry
+> by 50%"* — that figure is a **resume claim about the original project**, not a
+> measurement of this recreation, and no new metrics are claimed here.
+
+**Stack:** Python 3.11+ · FastAPI · SQLAlchemy 2.0 · Pydantic v2 · SQLite (demo
+default) · PostgreSQL / SQL Server-compatible schema · vanilla JS frontend ·
+pytest. Alembic optional for migrations.
+
+**Quick look without running anything:** open [`demo/dashboard.html`](demo/dashboard.html).
+
+---
+
+## Resume mapping
+
+| Resume line (May 2025, C# / SQL Server) | Where it lives in this recreation |
+|---|---|
+| Full-stack CRM automating lead tracking | `app/routers/leads.py`, pipeline service, kanban UI |
+| Customer follow-ups | `app/routers/followups.py`, overdue + escalation logic |
+| Sales data pipelines | CSV import/export (`app/services/csv_io.py`), orders flow |
+| Intuitive UI | `app/static/` dashboard (KPIs, kanban, table, inventory) |
+| Inventory tracking / sales workflows | `app/routers/inventory.py`, `app/routers/orders.py` (stock reservation) |
+| CRUD + business logic reduced manual data entry (resume claim: 50%) | Validated transitions, auto probability per stage, CSV bulk import, audit log |
+| Optimised queries, real-time customer data | Indexed schema + explicit SQL reporting — see **SQL** below |
+
+## SQL — schema, seed, queries, optimisation
+
+SQL is a first-class part of this project, not an afterthought:
+
+- [`database/schema.sql`](database/schema.sql) — 10 tables (`users`, `customers`,
+  `contacts`, `leads`, `follow_up_tasks`, `products`, `inventory_items`,
+  `sales_orders`, `order_lines`, `audit_logs`) with primary/foreign keys,
+  `CHECK` constraints (stage/source/status vocabularies, non-negative money and
+  stock, probability 0–100), unique constraints (email, SKU, order number,
+  product+warehouse) and **indexes on every filter/join column** the API uses:
+  `leads(stage, owner_id)`, `leads(stage, created_at)`,
+  `follow_up_tasks(status, due_at)`, `sales_orders(status, created_at)`, …
+  SQLite-runnable as-is, with inline **PostgreSQL / SQL Server dialect notes**
+  (`IDENTITY`/`SERIAL`, `DATETIME2`/`TIMESTAMPTZ`, `BIT`, `NVARCHAR`, …).
+- [`database/seed.sql`](database/seed.sql) — fictional demo data with relative
+  dates so overdue/low-stock examples stay meaningful whenever you run it.
+- [`database/queries.sql`](database/queries.sql) — 10 commented reporting
+  queries: one-round-trip dashboard KPIs, conversion funnel, weighted pipeline
+  forecast, overdue follow-ups with escalation age, low-stock inventory, top
+  customers, monthly sales, search+filter+pagination with `COUNT(*) OVER()`,
+  conversion by lead source, audit trail. Parameter and per-dialect date
+  function notes included.
+- **SQLAlchemy models map 1:1 to the schema** (`app/models.py`), and the
+  dashboard endpoints run **explicit SQL via `text()`** (`app/services/dashboard.py`)
+  mirroring `queries.sql` — aggregates execute in the database over indexed
+  columns instead of pulling rows into Python.
+- List endpoints filter/sort/paginate **in SQL** (`LIMIT`/`OFFSET` + a `COUNT`
+  query), use `joinedload`/`selectinload` to avoid N+1 queries, and bind all
+  parameters (no string-interpolated user input).
+
+Verify the SQL yourself:
+
+```bash
+sqlite3 /tmp/crm.db < database/schema.sql
+sqlite3 /tmp/crm.db < database/seed.sql
+sqlite3 /tmp/crm.db < database/queries.sql
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Static frontend<br/>app/static (KPIs · kanban · table)"] --> API
+  subgraph API["FastAPI app/"]
+    R["Routers<br/>leads · customers · follow-ups<br/>inventory · orders · dashboard · auth"]
+    S["Services<br/>pipeline · follow-ups · inventory<br/>csv_io · dashboard (SQL text)"]
+    SEC["Role stub<br/>X-Demo-Role: Admin/Manager/SalesRep"]
+    R --> S
+    R --> SEC
+  end
+  S --> ORM["SQLAlchemy 2.0 models<br/>(mirror database/schema.sql)"]
+  ORM --> DB[("SQLite demo<br/>PostgreSQL / SQL Server<br/>via DATABASE_URL")]
+  SQL["database/*.sql<br/>schema · seed · queries"] -.-> DB
+```
+
+### Entity relationships
+
+```mermaid
+erDiagram
+  USERS ||--o{ CUSTOMERS : owns
+  USERS ||--o{ LEADS : owns
+  USERS ||--o{ FOLLOW_UP_TASKS : assigned
+  CUSTOMERS ||--o{ CONTACTS : has
+  CUSTOMERS ||--o{ LEADS : has
+  CUSTOMERS ||--o{ SALES_ORDERS : places
+  LEADS ||--o{ FOLLOW_UP_TASKS : has
+  LEADS ||--o{ SALES_ORDERS : converts_to
+  PRODUCTS ||--|| INVENTORY_ITEMS : stocked_as
+  SALES_ORDERS ||--|{ ORDER_LINES : contains
+  PRODUCTS ||--o{ ORDER_LINES : ordered_in
+```
+
+## Features
+
+- **Lead pipeline** `New → Contacted → Qualified → Proposal → Negotiation → Won/Lost`
+  with transition validation: one step forward, one step back for correction,
+  `Lost` from any open stage (reason required), terminal stages locked, and
+  win-probability auto-set per stage.
+- **Follow-ups/tasks** with overdue detection and escalation ladder
+  (`due_soon → overdue → escalated (>3d) → critical (>7d)`).
+- **Customers & contacts**, **products & inventory** (available = on-hand −
+  reserved; low-stock vs reorder level; guarded stock adjustments),
+  **sales orders** that reserve stock and reject overselling.
+- **Dashboard KPIs** — totals, conversion rate, open/won pipeline value,
+  overdue follow-ups, low-stock count — plus funnel, top customers and
+  monthly sales, all from explicit SQL.
+- **Search / filter / pagination / sorting** on list endpoints (in SQL).
+- **CSV import/export** for leads with per-row error reporting (valid rows
+  import even if some rows fail) — the bulk-entry automation.
+- **Audit log** of creates, transitions, imports, stock adjustments, deletes.
+- **Role auth stub** — `Admin` / `Manager` / `SalesRep` policies per endpoint
+  (e.g. deletes and CSV import need Manager+). Demo header-based; see Limitations.
+
+## API
+
+Interactive docs at `/docs` (OpenAPI) once running.
+
+| Method | Path | Purpose | Role |
+|---|---|---|---|
+| GET | `/api/leads?q&stage&source&owner_id&sort&page&page_size` | Search/filter/paginate leads | any |
+| POST | `/api/leads` | Create lead | any |
+| GET/PATCH | `/api/leads/{id}` | Read / update lead | any |
+| POST | `/api/leads/{id}/transition` | Validated stage change | any |
+| DELETE | `/api/leads/{id}` | Delete lead | Manager+ |
+| GET | `/api/leads/export.csv` | Export leads CSV | any |
+| POST | `/api/leads/import` | Import leads (raw CSV body) | Manager+ |
+| GET/POST | `/api/customers`, POST `/api/customers/contacts` | Customers & contacts | any (delete Manager+) |
+| GET/POST | `/api/follow-ups?overdue_only=true`, POST `/api/follow-ups/{id}/complete` | Follow-up tasks | any |
+| GET | `/api/inventory?low_stock_only=true` | Inventory + low-stock flag | any |
+| POST | `/api/inventory/products`, `/api/inventory`, `/api/inventory/{id}/adjust` | Products & stock | Manager+ |
+| GET/POST | `/api/orders`, PATCH `/api/orders/{id}/status` | Sales orders (stock reservation) | any (status Manager+) |
+| GET | `/api/dashboard/kpis` · `/funnel` · `/top-customers` · `/monthly-sales` | SQL reporting | any |
+| GET | `/api/dashboard/audit-log` | Audit trail | Manager+ |
+| POST | `/api/auth/login`, GET `/api/auth/me` | Auth **stub** | — |
+| GET | `/health`, `/` | Health check, dashboard UI | — |
+
+Role is sent as a header in this demo: `X-Demo-Role: Manager`
+(default `SalesRep`), optionally `X-Demo-User: you@example.com`.
+
+## Setup
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+# → http://127.0.0.1:8000/        dashboard (fictional seed loads on first run)
+# → http://127.0.0.1:8000/docs    OpenAPI docs
+```
+
+Database selection via `DATABASE_URL` (default `sqlite:///./crm_demo.db`):
+
+```bash
+# PostgreSQL (pip install "psycopg[binary]")
+DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/crm uvicorn app.main:app
+# SQL Server — the original resume stack (pip install pyodbc + ODBC Driver 18)
+DATABASE_URL="mssql+pyodbc://user:pass@localhost:1433/crm?driver=ODBC+Driver+18+for+SQL+Server" uvicorn app.main:app
+```
+
+The demo creates tables and seeds fictional data on first startup. For a
+managed schema lifecycle use Alembic (`pip install alembic`, autogenerate from
+`app.models.Base.metadata`) or apply `database/schema.sql` directly.
+
+## Testing
+
+```bash
+pip install -r requirements.txt   # includes pytest + httpx
+python -m pytest -q
+```
+
+Tests cover pipeline transition rules, overdue/escalation logic, dashboard KPI
+maths, CSV parsing/export, inventory stock rules, and end-to-end API behaviour
+(search/pagination, transition validation, role gating, CSV round-trip,
+overdue/low-stock endpoints, order stock reservation/oversell rejection)
+against a throwaway SQLite database with the fictional seed.
+
+## Project layout
+
+```
+app/
+  main.py            FastAPI app, lifespan (create tables + seed), static UI
+  database.py        engine/session, DATABASE_URL (SQLite/PG/SQL Server)
+  models.py          SQLAlchemy 2.0 models mirroring database/schema.sql
+  schemas.py         Pydantic v2 request/response models
+  security.py        role auth stub (Admin/Manager/SalesRep policies)
+  audit.py           audit-log helper
+  seed.py            fictional demo data
+  services/          pipeline · followups · inventory · csv_io · dashboard (SQL)
+  routers/           leads · customers · followups · inventory · orders · dashboard · auth
+  static/            dashboard frontend (index.html / app.js / styles.css)
+database/            schema.sql · seed.sql · queries.sql
+demo/dashboard.html  standalone preview, fictional data, no server needed
+tests/               pytest suite (unit + API)
+```
+
+## Limitations (deliberate, demo scope)
+
+- **Auth is a stub**: header-based roles, no password hashing/JWT/OIDC. The
+  per-endpoint policies show the intended shape; replace `app/security.py`
+  before any real deployment.
+- **SQLite demo default**; monthly-sales SQL uses SQLite `strftime` (PostgreSQL
+  / SQL Server equivalents are noted in `database/queries.sql`).
+- Tables are created with `create_all` for the demo; Alembic migrations are
+  optional and not bundled.
+- Single-warehouse inventory in the UI (schema supports multiple warehouses);
+  no email/calendar integration for follow-up reminders.
+- Fictional data only — figures shown in the demo are illustrative, and the
+  50% manual-entry reduction remains a resume claim about the original
+  C#/SQL Server project, not a result measured here.

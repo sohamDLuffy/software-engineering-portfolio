@@ -1,0 +1,16 @@
+#!/usr/bin/env php
+<?php
+/*
+|--------------------------------------------------------------------------
+| Artisan Console (standard Laravel 11 entry point)
+|--------------------------------------------------------------------------
+| This is the stock Laravel console bootstrap. It requires Composer
+| dependencies to be installed first:  composer install
+| Then: php artisan key:generate && php artisan migrate --seed
+|       php artisan serve
+*/
+define('LARAVEL_START', microtime(true));
+require __DIR__.'/vendor/autoload.php';
+$app = require_once __DIR__.'/bootstrap/app.php';
+$status = $app->handleCommand(new Symfony\Component\Console\Input\ArgvInput);
+exit($status);
