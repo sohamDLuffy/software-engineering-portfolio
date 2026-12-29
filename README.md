@@ -6,7 +6,7 @@
 
 ### Full-stack projects from my resume, rebuilt as clean-room recreations
 
-![PHP](https://img.shields.io/badge/PHP-0B1220?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-0B1220?style=flat-square&logo=laravel&logoColor=white) ![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 74](https://img.shields.io/badge/tests-74-0E9F6E?style=flat-square&labelColor=1E293B)
+![PHP](https://img.shields.io/badge/PHP-0B1220?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-0B1220?style=flat-square&logo=laravel&logoColor=white) ![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 74](https://img.shields.io/badge/tests-96-0E9F6E?style=flat-square&labelColor=1E293B)
 
 [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b) · [GitHub profile](https://github.com/sohamDLuffy) · [Football Data Analysis](https://github.com/sohamDLuffy/football-data-analysis)
 
@@ -20,8 +20,8 @@
 
 | Project | Stack | What it does | Highlights |
 |---|---|---|---|
-| [E-Training Module](e-training-module/) | **PHP · Laravel · MySQL** | Internal eLearning platform for new-recruit onboarding | Role dashboards (Admin/Trainer/Recruit), sequential module locking, randomised quizzes with tab-switch prevention + server lockout, certification workflow, admin CMS media upload, user archiving; 14 models, 15 migrations, **28 PHPUnit tests**, standalone demo dashboard |
-| [CRM Sales Automation](crm-sales-automation/) | **Python · FastAPI · SQL** (SQLAlchemy; SQLite demo, PostgreSQL/SQL Server-ready schema) | Sales CRM automating lead tracking, follow-ups and sales pipelines | Validated pipeline stages, overdue follow-up escalation, inventory + orders with stock reservation, KPI/conversion dashboards via explicit SQL, CSV import/export, audit log; `database/schema.sql` + `queries.sql` (10 reporting queries), **46 pytest tests**, SQL verified against SQLite |
+| [E-Training Module](e-training-module/) | **PHP · Laravel · MySQL** | Internal eLearning platform for new-recruit onboarding | Role dashboards (Admin/Trainer/Recruit), sequential module locking, randomised quizzes with tab-switch prevention + server lockout, certification workflow, admin CMS media upload, user archiving, **learning analytics** (completion-risk/at-risk learners, quiz pass-rate + hardest questions, next-lesson recommendations); 14 models, 15 migrations, **41 PHPUnit tests**, standalone demo dashboard |
+| [CRM Sales Automation](crm-sales-automation/) | **Python · FastAPI · SQL** (SQLAlchemy; SQLite demo, PostgreSQL/SQL Server-ready schema) | Sales CRM automating lead tracking, follow-ups and sales pipelines | Validated pipeline stages, overdue follow-up escalation, inventory + orders with stock reservation, KPI/conversion dashboards via explicit SQL, **pipeline intelligence** (explainable lead scoring, priority queue + next-best-action, reminder buckets, weighted revenue forecast, stale/at-risk leads), CSV import/export, audit log; `database/schema.sql` + `queries.sql` (10 reporting queries), **55 pytest tests**, SQL verified against SQLite |
 
 *CRM note: the original resume project (May 2025) was C# / SQL Server; this recreation is implemented in Python + SQL at my request, keeping the same feature set and SQL-first design.*
 
@@ -36,7 +36,7 @@ flowchart LR
     B --> C[Controllers / API routers]
     C --> D[Service layer — business rules]
     D --> E[(MySQL / SQL Server / SQLite)]
-    D -.-> F[Tests: 46 CRM + 28 E-Training]
+    D -.-> F[Tests: 55 CRM + 41 E-Training]
 ```
 
 ## Design & UX
@@ -55,14 +55,14 @@ portfolio, while each product keeps its own accent:
 
 | Project | Tests | What they cover |
 |---|---|---|
-| [CRM Sales Automation](crm-sales-automation/) | **46** pytest | Pipeline transition matrix, overdue/escalation logic, dashboard KPI SQL vs Python recomputation, CSV round-trip, inventory/order lifecycle, auth roles, SQL schema/seed/queries execution |
-| [E-Training Module](e-training-module/) | **28** PHPUnit | Sequential locking, quiz randomisation/scoring and tab-switch lockout, certification eligibility and idempotent issue, role access and user archiving |
-| **Total (this repo)** | **74** | **196** across this repo and [Football Data Analysis](https://github.com/sohamDLuffy/football-data-analysis) (122) |
+| [CRM Sales Automation](crm-sales-automation/) | **55** pytest | Pipeline transition matrix, overdue/escalation logic, dashboard KPI SQL vs Python recomputation, lead scoring/reminders/forecast/next-best-action, CSV round-trip, inventory/order lifecycle, auth roles, SQL schema/seed/queries execution |
+| [E-Training Module](e-training-module/) | **41** PHPUnit | Sequential locking, quiz randomisation/scoring and tab-switch lockout, certification eligibility and idempotent issue, role access and user archiving, completion-risk/quiz-insight/next-lesson analytics |
+| **Total (this repo)** | **96** | **218** across this repo and [Football Data Analysis](https://github.com/sohamDLuffy/football-data-analysis) (122) |
 
 ## What recruiters should look at
 
-- **E-Training:** `app/Services/` — `ProgressService` (sequential locking), `QuizService` (per-attempt randomisation, scoring, tab-switch lockout), `CertificationService` (eligibility + idempotent certificate issue); policies enforce locking even on direct URL access. Open [`e-training-module/demo/dashboard.html`](e-training-module/demo/dashboard.html) for a no-setup preview.
-- **CRM:** `database/queries.sql` — one-round-trip KPIs, funnel conversion, weighted forecast, overdue escalation, low-stock and monthly sales in commented SQL; `app/services/` for pipeline/inventory business rules. Open [`crm-sales-automation/demo/dashboard.html`](crm-sales-automation/demo/dashboard.html) for a preview.
+- **E-Training:** `app/Services/` — `ProgressService` (sequential locking), `QuizService` (per-attempt randomisation, scoring, tab-switch lockout), `CertificationService` (eligibility + idempotent certificate issue), `AnalyticsService` (completion risk, quiz insights, next-lesson); policies enforce locking even on direct URL access. Open [`e-training-module/demo/dashboard.html`](e-training-module/demo/dashboard.html) for a no-setup preview.
+- **CRM:** `database/queries.sql` — one-round-trip KPIs, funnel conversion, weighted forecast, overdue escalation, low-stock and monthly sales in commented SQL; `app/services/` for pipeline/inventory rules and `intelligence.py` (lead scoring, forecast, next-best-action). Open [`crm-sales-automation/demo/dashboard.html`](crm-sales-automation/demo/dashboard.html) for a preview.
 
 ## Run them
 

@@ -8,6 +8,7 @@ from ..models import Customer, FollowUpStatus, FollowUpTask, Lead, User
 from ..schemas import FollowUpIn, FollowUpOut
 from ..security import Actor, any_role
 from ..services.followups import escalation_level, is_overdue
+from ..services.intelligence import reminders_from_db
 from .common import paginate
 router=APIRouter(prefix="/api/follow-ups",tags=["follow-ups"])
 
@@ -15,6 +16,11 @@ def _out(t:FollowUpTask)->FollowUpOut:
     o=FollowUpOut.model_validate(t)
     o.is_overdue=is_overdue(t.due_at,t.status); o.escalation=escalation_level(t.due_at,t.status)
     return o
+
+@router.get("/reminders")
+def reminders(db:Session=Depends(get_db),actor:Actor=Depends(any_role),horizon_days:int=7):
+    """Overdue / due-today / due-soon / upcoming buckets, priority-sorted."""
+    return reminders_from_db(db,horizon_days=min(max(horizon_days,0),90))
 
 @router.get("")
 def list_followups(db:Session=Depends(get_db),actor:Actor=Depends(any_role),

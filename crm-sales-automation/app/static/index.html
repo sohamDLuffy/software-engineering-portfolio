@@ -2,17 +2,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CRM Sales Automation — Dashboard</title>
 <link rel="stylesheet" href="/static/styles.css"></head><body>
-<header><h1>CRM Sales Automation</h1>
-<div class="sub">Clean-room recreation · fictional demo data · API docs at <a href="/docs" style="color:#38bdf8">/docs</a></div></header>
-<main>
-<section class="kpis" id="kpis"></section>
-<section class="card"><h2>Sales pipeline</h2><div class="kanban" id="kanban"></div></section>
-<section class="card"><h2>Leads</h2>
-<div class="toolbar"><input id="q" placeholder="Search title / contact / email">
-<select id="stage"><option value="">All stages</option></select>
-<button id="prev">Prev</button><span id="pageinfo"></span><button id="next">Next</button></div>
-<table><thead><tr><th>Title</th><th>Stage</th><th>Value (₹)</th><th>Prob.</th><th>Source</th></tr></thead>
-<tbody id="leads"></tbody></table></section>
-<section class="card"><h2>Overdue follow-ups</h2><div id="overdue"></div></section>
-<section class="card"><h2>Inventory</h2><div id="inventory"></div></section>
-</main><script src="/static/app.js"></script></body></html>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header>
+  <div><h1>CRM Sales Automation</h1>
+  <p class="sub">Clean-room recreation · fictional demo data · <a href="/docs">API docs</a></p></div>
+  <nav aria-label="Dashboard sections">
+    <a href="#intelligence">Intelligence</a><a href="#pipeline">Pipeline</a>
+    <a href="#leads-section">Leads</a><a href="#reminders">Reminders</a>
+    <a href="#inventory-section">Inventory</a>
+  </nav>
+</header>
+<main id="main">
+<p id="status" class="status" role="status" aria-live="polite">Loading dashboard…</p>
+<section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+<section class="card" id="intelligence" aria-labelledby="intel-h">
+  <div class="card-head"><h2 id="intel-h">Pipeline intelligence</h2>
+  <span class="hint">Scores explain themselves — stage, value, recency, contactability</span></div>
+  <div id="forecast" class="forecast"></div>
+  <h3>Work these first</h3>
+  <div id="priority"><p class="empty">Loading priority queue…</p></div>
+</section>
+
+<section class="card" id="pipeline" aria-labelledby="pipe-h"><h2 id="pipe-h">Sales pipeline</h2>
+<div class="kanban" id="kanban"></div></section>
+
+<section class="card" id="leads-section" aria-labelledby="leads-h"><h2 id="leads-h">Leads</h2>
+<div class="toolbar">
+  <label>Search <input id="q" type="search" placeholder="Title / contact / email"></label>
+  <label>Stage <select id="stage"><option value="">All stages</option></select></label>
+  <span class="pager"><button id="prev" type="button">← Prev</button>
+  <span id="pageinfo" aria-live="polite"></span>
+  <button id="next" type="button">Next →</button></span>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Value (₹)</th>
+<th scope="col">Prob.</th><th scope="col">Source</th></tr></thead>
+<tbody id="leads"><tr><td colspan="5" class="empty">Loading leads…</td></tr></tbody>
+</table></div></section>
+
+<section class="card" id="reminders" aria-labelledby="rem-h"><h2 id="rem-h">Follow-up reminders</h2>
+<div id="reminder-buckets"><p class="empty">Loading reminders…</p></div></section>
+
+<section class="card" id="inventory-section" aria-labelledby="inv-h"><h2 id="inv-h">Inventory</h2>
+<div id="inventory"><p class="empty">Loading inventory…</p></div></section>
+</main>
+<script src="/static/app.js"></script></body></html>

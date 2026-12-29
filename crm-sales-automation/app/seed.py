@@ -38,7 +38,10 @@ def seed_demo(db:Session)->bool:
                   estimated_value=Decimal(val),probability=prob,owner_id=owner.id,
                   expected_close_date=now+timedelta(days=7+i*3),
                   lost_reason="Budget deferred (fictional)" if stage==LeadStage.LOST else None,
-                  created_at=now-timedelta(days=20-i*2))
+                  created_at=now-timedelta(days=20-i*2),
+                  # Varied last-touch so scoring/stale detection demo honestly:
+                  # the New lead (i=4) has sat untouched for 18 days.
+                  updated_at=now-timedelta(days=[0,1,3,6,18,4,9,2][i]))
         leads.append(lead); db.add(lead)
     db.flush()
     db.add_all([

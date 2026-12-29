@@ -8,6 +8,8 @@ from ..models import Customer, Lead, LeadSource, LeadStage, SalesOrder, User
 from ..schemas import LeadIn, LeadOut, LeadUpdate, StageTransitionIn
 from ..security import Actor, any_role, manager_up
 from ..services.csv_io import export_leads_csv, parse_leads_csv
+from ..models import FollowUpTask
+from ..services.intelligence import lead_score, next_best_action, pipeline_insights
 from ..services.pipeline import STAGE_PROBABILITY, validate_transition
 from .common import like_pattern, page_params, paginate
 
@@ -74,6 +76,20 @@ async def import_csv(request:Request,db:Session=Depends(get_db),actor:Actor=Depe
         db.add(Lead(**r)); imported+=1
     log_audit(db,actor,"csv_import","lead",None,f"imported={imported} errors={len(errors)}")
     db.commit(); return {"imported":imported,"errors":errors}
+
+@router.get("/priority")
+def priority_queue(db:Session=Depends(get_db),actor:Actor=Depends(any_role),limit:int=10):
+    """Open leads ranked by explainable score, each with a next-best-action."""
+    leads=list(db.scalars(select(Lead))); tasks=list(db.scalars(select(FollowUpTask)))
+    return pipeline_insights(leads,tasks,top_n=min(max(limit,1),50))["priority_queue"]
+
+@router.get("/{lead_id}/score")
+def lead_score_endpoint(lead_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    lead=db.get(Lead,lead_id)
+    if not lead: raise HTTPException(404,"Lead not found")
+    tasks=list(db.scalars(select(FollowUpTask).where(FollowUpTask.lead_id==lead_id)))
+    return {"lead_id":lead.id,"title":lead.title,"stage":lead.stage.value,
+            **lead_score(lead),"next_best_action":next_best_action(lead,tasks)}
 
 @router.get("/{lead_id}",response_model=LeadOut)
 def get_lead(lead_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):

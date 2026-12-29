@@ -120,3 +120,11 @@ img,video{max-width:100%}
   .badge{border:1px solid #888;color:#111;background:#eee}
   .cert{box-shadow:none}
 }
+
+/* Analytics + accessibility additions */
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--gold);color:#221a3d;
+  padding:10px 16px;border-radius:0 0 10px 0;font-weight:700;z-index:60}
+.skip-link:focus{left:0}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+h3 .muted{font-size:14px;font-weight:500}
+@media (max-width:640px){.topbar nav{order:3;width:100%}}

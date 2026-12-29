@@ -6,8 +6,16 @@
 <div class="card">
   <h2><a href="{{ route('courses.show', $enrollment->course) }}">{{ $enrollment->course->title }}</a>
   <span class="badge">{{ $enrollment->status->value }}</span></h2>
-  <div class="progress"><div style="width:{{ $enrollment->progress_percent }}%"></div></div>
-  <p class="muted">{{ $enrollment->progress_percent }}% complete</p>
+  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+       aria-valuenow="{{ $enrollment->progress_percent }}"
+       aria-label="{{ $enrollment->course->title }} progress">
+    <div style="width:{{ $enrollment->progress_percent }}%"></div></div>
+  <p class="muted">{{ $enrollment->progress_percent }}% complete ·
+  {{ $enrollment->next_step['completed_lessons'] }} of {{ $enrollment->next_step['total_lessons'] }} lessons</p>
+  <p><strong>Next step:</strong> {{ $enrollment->next_step['message'] }}
+  @if($enrollment->next_step['type'] === 'lesson')
+    <a class="btn secondary" href="{{ route('lessons.show', $enrollment->next_step['lesson']['id']) }}">Continue</a>
+  @endif</p>
   @if($enrollment->missing)
     <p class="muted">For your certificate: {{ implode(' ', $enrollment->missing) }}</p>
   @elseif($enrollment->status->value !== 'certified')

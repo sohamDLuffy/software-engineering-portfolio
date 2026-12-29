@@ -8,10 +8,11 @@
 <style>{!! file_get_contents(resource_path('css/app.css')) !!}</style>
 </head>
 <body @yield('body-attrs')>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="topbar">
   <a class="brand" href="{{ route('welcome') }}">E-Training Module</a>
   @auth
-  <nav>
+  <nav aria-label="Primary">
     <a href="{{ route(auth()->user()->role->dashboardRoute()) }}">Dashboard</a>
     <a href="{{ route('courses.index') }}">Courses</a>
     <a href="{{ route('certificates.index') }}">Certificates</a>
@@ -27,9 +28,9 @@
   <span class="spacer"></span><a href="{{ route('login') }}" style="color:#fff">Log in</a>
   @endauth
 </header>
-<main class="wrap">
-  @if(session('status'))<div class="alert">{{ session('status') }}</div>@endif
-  @if($errors->any())<div class="error"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
+<main class="wrap" id="main">
+  @if(session('status'))<div class="alert" role="status">{{ session('status') }}</div>@endif
+  @if($errors->any())<div class="error" role="alert"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
   @yield('content')
 </main>
 <script>{!! file_get_contents(resource_path('js/tab-switch-guard.js')) !!}</script>

@@ -180,7 +180,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
     <span class="pill">Fictional demo data</span>
     <nav aria-label="Demo sections">
       <a href="#overview">Overview</a><a href="#pipeline">Pipeline</a>
-      <a href="#chart">Stage value</a><a href="#attention">Attention</a>
+      <a href="#chart">Stage value</a><a href="#intelligence">Intelligence</a><a href="#attention">Attention</a>
     </nav>
   </div>
 </header>
@@ -238,6 +238,22 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
         <span><i style="background:var(--rose)"></i>Lost</span>
       </div>
       <ul class="bars" id="stage-bars"></ul>
+    </div>
+  </section>
+
+  <section id="intelligence" aria-labelledby="intel-h">
+    <div class="section-head"><h2 id="intel-h">Pipeline intelligence</h2>
+      <p>Explainable lead scores, next-best-actions and a weighted forecast — computed live by
+      <code>GET /api/dashboard/intelligence</code> in the real app (fictional values here).</p></div>
+    <div class="attention">
+      <div class="alert-card"><span class="alert-icon" aria-hidden="true">96</span>
+        <div><h3>Work first: POS rollout — 12 stores (hot)</h3>
+        <p>Negotiation · ₹4,50,000 · 85%. Next: do the overdue follow-up
+        “Send revised commercial terms” (5d overdue, escalated).</p></div></div>
+      <div class="alert-card amber"><span class="alert-icon" aria-hidden="true">₹</span>
+        <div><h3>Weighted forecast ₹9,31,500</h3>
+        <p>Open pipeline ₹15,35,000 weighted by win probability. 1 stale lead
+        untouched 18 days; at-risk value flagged for re-engagement.</p></div></div>
     </div>
   </section>
 

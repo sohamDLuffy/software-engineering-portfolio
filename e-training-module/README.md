@@ -6,7 +6,7 @@
 
 ### Internal eLearning for new-recruit onboarding — locking, quizzes, certification
 
-![PHP](https://img.shields.io/badge/PHP-0B1220?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-0B1220?style=flat-square&logo=laravel&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-0B1220?style=flat-square&logo=mysql&logoColor=white) ![tests: 28](https://img.shields.io/badge/tests-28-0E9F6E?style=flat-square&labelColor=1E293B)
+![PHP](https://img.shields.io/badge/PHP-0B1220?style=flat-square&logo=php&logoColor=white) ![Laravel](https://img.shields.io/badge/Laravel-0B1220?style=flat-square&logo=laravel&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-0B1220?style=flat-square&logo=mysql&logoColor=white) ![tests: 28](https://img.shields.io/badge/tests-41-0E9F6E?style=flat-square&labelColor=1E293B)
 
 [← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
 
@@ -41,6 +41,7 @@ quiz tab-switch guard.
 | Sequential module locking | `ProgressService` — first lesson `available`, rest `locked`; completing a lesson unlocks exactly the next one; `LessonPolicy` blocks direct URL access to locked lessons |
 | Tab-switch prevention | `resources/js/tab-switch-guard.js` (`visibilitychange` + `window blur`, `sendBeacon` reporting, warning banner, lockout overlay) **plus server-side enforcement**: `QuizService::recordTabSwitch()` counts events and locks the attempt past the limit |
 | Admin CMS video/photo upload | `Admin\MediaController` + `StoreMediaRequest` (MIME/size validation), `media_assets` table, lessons attach uploaded media |
+| Learning analytics | `AnalyticsService` — completion-risk scoring (pace vs target, inactivity, failed quizzes) with reasons, at-risk learner list for trainers, quiz insights (pass rate, average score, hardest questions with small-sample flags), and sequential-unlock next-lesson recommendations; JSON API + trainer/recruit dashboard panels |
 | User archiving | `Admin\UserController@archive/restore` — records retained for audit, login disabled (`EnsureNotArchived`), `audit_logs` entry for every archive/restore |
 
 Extras that make it a coherent product rather than a feature pile: audit
@@ -59,15 +60,28 @@ Controllers ── FormRequests (validation) ── Policies (authorisation)
    ▼
 Services ── ProgressService (sequential locking)
          ├─ QuizService (randomisation, scoring, tab-switch lockout)
-         └─ CertificationService (eligibility, issue, numbering)
+         ├─ CertificationService (eligibility, issue, numbering)
+         └─ AnalyticsService (completion risk, quiz insights, next lesson)
    │
    ▼
 Eloquent models ── MySQL (SQLite for tests/demo)
 ```
 
-Business rules live in the three services, not controllers, so the web UI,
+Business rules live in the services, not controllers, so the web UI,
 API and tests all exercise identical logic. Controllers stay thin:
-authorise → call service → render/redirect.
+authorise → call service → render/redirect. Analytics rules are pure
+functions over plain arrays (unit-tested without a database); thin
+Eloquent adapters gather the rows. Every risk score and recommendation
+carries its reasons, pass rate is `null` rather than a fake 0% before
+anything is graded, and a locked lesson is never recommended.
+
+### Analytics API (Sanctum)
+
+| Method | Path | Who | Returns |
+|---|---|---|---|
+| GET | `/api/courses/{course}/analytics` | Admin, or the course's trainer | Learner count, average progress, at-risk learners with risk reasons, per-quiz insights |
+| GET | `/api/quizzes/{quiz}/insights` | Admin, or the course's trainer | Pass rate, average score, hardest questions (correct rate, sample size, low-sample flag) |
+| GET | `/api/courses/{course}/next-lesson` | Enrolled learner | Next unlocked lesson (or quiz/certificate step), progress, what it unlocks |
 
 ### Data model
 
@@ -163,6 +177,11 @@ and amber (`#D97706`) for warnings such as tab-switch alerts. Typography is
 Inter with system fallbacks. Interactivity mirrors the real rules: sequential
 module locking state, randomised quiz flow, warning banner and lockout
 overlay — so a reviewer can feel the product logic before running the app.
+The real dashboards add a trainer "learners who need attention" panel
+(risk level + reasons + quiz pass rates) and a recruit "next step" card
+with an accessible progress bar and Continue link to the unlocked lesson;
+the layout has a skip link, labelled navigation, alert/status roles and
+horizontally scrolling tables on small screens.
 
 ## Testing
 
@@ -182,12 +201,15 @@ matter:
   number format; issuing is idempotent.
 - `RoleAccessTest` / `UserArchivingTest` — dashboard isolation, archive /
   restore, archived login blocked, audit entries written.
+- `AnalyticsServiceTest` (unit, no DB) — completion-risk levels and
+  reasons, at-risk ordering, quiz pass rate / hardest questions /
+  low-sample flags, next-lesson sequential-unlock rules including the
+  blocked state. `AnalyticsApiTest` — trainer/admin-only analytics,
+  recruit next-lesson flow, dashboard panels render.
 
-> Environment note: this recreation was authored in an environment without
-> PHP/Composer installed, so the suite could not be executed at authoring
-> time. The code was verified by static consistency checks (route names ↔
-> controllers/views, model relations ↔ migrations, JSON validity). Run
-> `composer install && php artisan test` after cloning to execute it.
+> Verified 2026-12-29: `composer install && vendor/bin/phpunit` →
+> **41 tests, 122 assertions, all passing** (PHP 8.3, in-memory SQLite),
+> including the analytics API authorisation and dashboard rendering.
 
 ## Project layout
 
@@ -196,7 +218,7 @@ app/Enums/            UserRole, EnrollmentStatus, LessonType, ProgressStatus, At
 app/Models/           User, Course, Module, Lesson, Enrollment, LessonProgress,
                       Quiz, Question, QuizAttempt, QuizAnswer, Certificate,
                       MediaAsset, TabSwitchEvent, AuditLog
-app/Services/         ProgressService, QuizService, CertificationService
+app/Services/         ProgressService, QuizService, CertificationService, AnalyticsService
 app/Http/Controllers/ Admin/ Trainer/ Recruit/ dashboards + Course, Lesson,
                       Quiz, Certificate, Media, User archive, TabSwitch, Api/
 app/Http/Requests/    StoreCourse, StoreMedia, StoreQuiz, SubmitQuiz, ArchiveUser

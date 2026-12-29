@@ -6,7 +6,7 @@
 
 ### Lead tracking, follow-ups and sales pipelines — automated, SQL-first
 
-![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-46-0E9F6E?style=flat-square&labelColor=1E293B)
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-55-0E9F6E?style=flat-square&labelColor=1E293B)
 
 [← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
 
@@ -140,6 +140,22 @@ erDiagram
 - **Dashboard KPIs** — totals, conversion rate, open/won pipeline value,
   overdue follow-ups, low-stock count — plus funnel, top customers and
   monthly sales, all from explicit SQL.
+- **Pipeline intelligence** (`app/services/intelligence.py`) — proactive,
+  explainable help instead of passive reporting:
+  - **Lead scoring (0–100)** from stage/status, log-scaled deal value,
+    recency of last touch and contactability, with the component
+    breakdown and reasons returned alongside every score (hot/warm/cold;
+    Won/Lost are closed, not ranked).
+  - **Priority queue + next-best-action** per lead: overdue follow-up
+    first, then passed close dates, stale re-engagement, missing
+    follow-up scheduling, then the stage-appropriate move.
+  - **Follow-up reminders** bucketed overdue / due today / due soon /
+    upcoming, sorted by priority then due time.
+  - **Forecast KPIs**: weighted open pipeline (value × probability),
+    expected value closing in 30/90 days, close-date-passed value,
+    stale leads (untouched ≥14d by default), at-risk value, score mix
+    and conversion by lead source. Conversion is `null`, not a fake 0%,
+    when nothing has closed yet.
 - **Search / filter / pagination / sorting** on list endpoints (in SQL).
 - **CSV import/export** for leads with per-row error reporting (valid rows
   import even if some rows fail) — the bulk-entry automation. Export →
@@ -168,6 +184,9 @@ Interactive docs at `/docs` (OpenAPI) once running.
 | POST | `/api/inventory/products`, `/api/inventory`, `/api/inventory/{id}/adjust` | Products & stock | Manager+ |
 | GET/POST | `/api/orders`, PATCH `/api/orders/{id}/status` | Sales orders (stock reservation) | any (status Manager+) |
 | GET | `/api/dashboard/kpis` · `/funnel` · `/top-customers` · `/monthly-sales` | SQL reporting | any |
+| GET | `/api/dashboard/intelligence?stale_days&top_n` | Scores, priority queue, forecast, stale/at-risk, reminders | any |
+| GET | `/api/leads/priority?limit` · `/api/leads/{id}/score` | Ranked queue / one lead's score + next-best-action | any |
+| GET | `/api/follow-ups/reminders?horizon_days` | Overdue/today/soon/upcoming reminder buckets | any |
 | GET | `/api/dashboard/audit-log` | Audit trail | Manager+ |
 | POST | `/api/auth/login`, GET `/api/auth/me` | Auth **stub** | — |
 | GET | `/health`, `/` | Health check, dashboard UI | — |
@@ -182,7 +201,12 @@ dark premium language: deep-navy surface (`#0F172A`), slate cards
 (`#1E293B`), off-white text, and status colours reserved for pipeline stage,
 overdue follow-ups and stock warnings. Typography is the native system stack
 (`system-ui, "Segoe UI", Roboto`) for a fast, native feel. The layout is
-status-first — KPI cards, pipeline kanban, overdue escalation, inventory —
+status-first — KPI cards, pipeline intelligence (forecast, priority queue
+with scores and next actions, reminder buckets), kanban, inventory —
+with section navigation, loading/empty/error states with retry,
+keyboard-visible focus, labelled controls, live-region status updates,
+escaped rendering of all API text, and a responsive layout that stacks
+cleanly on mobile (tables scroll horizontally instead of overflowing).
 and the full app adds live search/filter/pagination/sorting and validated
 kanban stage transitions. The demo opens with no server and fictional data.
 
@@ -216,12 +240,14 @@ pip install -r requirements.txt   # includes pytest + httpx
 python -m pytest -q
 ```
 
-Tests (46) cover pipeline transition rules (full 7×7 matrix),
+Tests (55) cover pipeline transition rules (full 7×7 matrix),
 overdue/escalation logic and boundaries, dashboard KPI SQL vs Python
 recomputation (KPIs, funnel, top customers, monthly sales), CSV
 parsing/export/round-trip, inventory and order stock lifecycle
 (reserve/cancel/fulfil/draft, oversell and duplicate-line rejection),
-auth role matrix, FK-orphan and delete-conflict handling, and
+auth role matrix, FK-orphan and delete-conflict handling, lead scoring /
+reminder bucketing / forecast / next-best-action rules and their API
+endpoints, and
 `database/schema.sql` + `seed.sql` + `queries.sql` execution with
 constraint checks — against a throwaway SQLite database with the
 fictional seed.
@@ -237,7 +263,7 @@ app/
   security.py        role auth stub (Admin/Manager/SalesRep policies)
   audit.py           audit-log helper
   seed.py            fictional demo data
-  services/          pipeline · followups · inventory · csv_io · dashboard (SQL)
+  services/          pipeline · followups · inventory · csv_io · dashboard (SQL) · intelligence
   routers/           leads · customers · followups · inventory · orders · dashboard · auth
   static/            dashboard frontend (index.html / app.js / styles.css)
 database/            schema.sql · seed.sql · queries.sql
