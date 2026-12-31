@@ -74,12 +74,17 @@ def _actor_from_token(token:str)->Actor:
 
 def get_actor(authorization:str|None=Header(default=None),
               x_demo_user:str=Header(default="demo.rep@example.com"),
-              x_demo_role:str=Header(default="SalesRep"))->Actor:
+              x_demo_role:str|None=Header(default=None))->Actor:
     if authorization:
         if not authorization.lower().startswith("bearer "):
             raise HTTPException(401,"Use Authorization: Bearer <token>")
         return _actor_from_token(authorization[7:].strip())
-    # Legacy demo header (tests/scripts). Case-insensitive; unknown -> 400.
+    # Legacy demo header is OFF by default: without it anyone could bypass
+    # the login by sending X-Demo-Role: Admin. Tests opt in explicitly via
+    # CRM_ALLOW_DEMO_HEADERS=1 (see tests/conftest.py).
+    if os.environ.get("CRM_ALLOW_DEMO_HEADERS")!="1":
+        raise HTTPException(401,"Log in first")
+    x_demo_role=x_demo_role or "SalesRep"  # test-mode default only
     role={r.value.lower():r for r in UserRole}.get(x_demo_role.strip().lower())
     if role is None:
         raise HTTPException(400,f"Unknown role {x_demo_role!r}; use Admin|Manager|SalesRep")
