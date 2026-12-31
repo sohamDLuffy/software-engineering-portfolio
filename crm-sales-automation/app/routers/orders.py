@@ -8,8 +8,8 @@ from ..audit import log_audit
 from ..database import get_db
 from ..models import (Customer, InventoryItem, Lead, OrderLine, OrderStatus,
                       Product, SalesOrder, User)
-from ..schemas import OrderIn, OrderLineOut, OrderOut, OrderStatusIn
-from ..security import Actor, any_role, manager_up
+from ..schemas import OrderIn, OrderLineOut, OrderOut, OrderStatusIn, OrderUpdate
+from ..security import Actor, admin_only, any_role, manager_up
 router=APIRouter(prefix="/api/orders",tags=["orders"])
 
 # Stock lifecycle: Draft reserves nothing; Confirmed reserves (available =
@@ -137,3 +137,59 @@ def set_status(order_id:int,payload:OrderStatusIn,db:Session=Depends(get_db),
     order.status=new
     log_audit(db,actor,"status","order",order.id,f"{old.value} -> {new.value}")
     db.commit(); db.refresh(order); return _out(order)
+
+
+@router.get("/{order_id}",response_model=OrderOut)
+def get_order(order_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    order=db.get(SalesOrder,order_id)
+    if not order: raise HTTPException(404,"Quotation/order not found")
+    return _out(order)
+
+@router.patch("/{order_id}",response_model=OrderOut)
+def update_order(order_id:int,payload:OrderUpdate,db:Session=Depends(get_db),
+                 actor:Actor=Depends(any_role)):
+    """Edit quotation/order. Draft quotation: client/enquiry/owner/lines all
+    editable (no stock reserved). Confirmed order: header only — lines are
+    stock-locked, cancel and re-create to change them. Terminal: read-only."""
+    order=db.get(SalesOrder,order_id)
+    if not order: raise HTTPException(404,"Quotation/order not found")
+    if order.status in (OrderStatus.FULFILLED,OrderStatus.CANCELLED):
+        raise HTTPException(422,f"{order.status.value} orders are read-only")
+    updates=payload.model_dump(exclude_unset=True)
+    if updates.get("customer_id") is not None and not db.get(Customer,updates["customer_id"]):
+        raise HTTPException(404,"Customer not found")
+    if updates.get("lead_id") is not None and not db.get(Lead,updates["lead_id"]):
+        raise HTTPException(404,"Lead not found")
+    if updates.get("owner_id") is not None and not db.get(User,updates["owner_id"]):
+        raise HTTPException(404,"Owner (user) not found")
+    if "lines" in updates:
+        if order.status!=OrderStatus.DRAFT:
+            raise HTTPException(422,"Confirmed order lines are stock-locked; "
+                                    "cancel the order and create a new one to change lines")
+        products={}
+        for line in payload.lines:
+            product=db.get(Product,line.product_id)
+            if not product: raise HTTPException(404,f"Product {line.product_id} not found")
+            products[line.product_id]=product
+        order.lines.clear(); db.flush()
+        total=Decimal("0")
+        for line in payload.lines:
+            price=line.unit_price if line.unit_price is not None else products[line.product_id].unit_price
+            ol=OrderLine(product_id=line.product_id,quantity=line.quantity,unit_price=price)
+            order.lines.append(ol); total+=ol.line_total
+        order.total_amount=total
+    for k in ("customer_id","lead_id","owner_id"):
+        if k in updates: setattr(order,k,updates[k])
+    log_audit(db,actor,"update","order",order.id,order.order_number)
+    db.commit(); db.refresh(order); return _out(order)
+
+@router.delete("/{order_id}",status_code=204)
+def delete_order(order_id:int,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
+    order=db.get(SalesOrder,order_id)
+    if not order: raise HTTPException(404,"Quotation/order not found")
+    if order.status==OrderStatus.CONFIRMED:
+        raise HTTPException(409,"Confirmed order holds reserved stock; cancel it before deleting")
+    if order.status==OrderStatus.FULFILLED:
+        raise HTTPException(409,"Fulfilled orders are sales history and cannot be deleted")
+    log_audit(db,actor,"delete","order",order.id,order.order_number)
+    db.delete(order); db.commit()

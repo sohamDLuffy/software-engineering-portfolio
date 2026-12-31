@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 from ..audit import log_audit
 from ..database import get_db
 from ..models import Customer, FollowUpStatus, FollowUpTask, Lead, User
-from ..schemas import FollowUpIn, FollowUpOut
-from ..security import Actor, any_role
+from ..schemas import FollowUpIn, FollowUpOut, FollowUpUpdate
+from ..security import Actor, admin_only, any_role
 from ..services.followups import escalation_level, is_overdue
 from ..services.intelligence import reminders_from_db
 from .common import paginate
@@ -58,3 +58,35 @@ def complete(task_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role
         raise HTTPException(409,"Cancelled follow-up cannot be completed")
     t.status=FollowUpStatus.DONE; t.completed_at=datetime.now(timezone.utc)
     log_audit(db,actor,"complete","follow_up",t.id); db.commit(); db.refresh(t); return _out(t)
+
+
+@router.get("/{task_id}",response_model=FollowUpOut)
+def get_followup(task_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    t=db.get(FollowUpTask,task_id)
+    if not t: raise HTTPException(404,"Follow-up not found")
+    return _out(t)
+
+@router.patch("/{task_id}",response_model=FollowUpOut)
+def update_followup(task_id:int,payload:FollowUpUpdate,db:Session=Depends(get_db),
+                    actor:Actor=Depends(any_role)):
+    t=db.get(FollowUpTask,task_id)
+    if not t: raise HTTPException(404,"Follow-up not found")
+    updates=payload.model_dump(exclude_unset=True)
+    for ref,model,label in ((updates.get("lead_id"),Lead,"Lead"),
+                            (updates.get("customer_id"),Customer,"Customer"),
+                            (updates.get("assignee_id"),User,"Assignee (user)")):
+        if ref is not None and not db.get(model,ref):
+            raise HTTPException(404,f"{label} not found")
+    for k,v in updates.items(): setattr(t,k,v)
+    if updates.get("status")==FollowUpStatus.DONE and t.completed_at is None:
+        t.completed_at=datetime.now(timezone.utc)
+    if updates.get("status") in (FollowUpStatus.PENDING,FollowUpStatus.CANCELLED):
+        t.completed_at=None
+    log_audit(db,actor,"update","follow_up",t.id,t.title)
+    db.commit(); db.refresh(t); return _out(t)
+
+@router.delete("/{task_id}",status_code=204)
+def delete_followup(task_id:int,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
+    t=db.get(FollowUpTask,task_id)
+    if not t: raise HTTPException(404,"Follow-up not found")
+    log_audit(db,actor,"delete","follow_up",t.id,t.title); db.delete(t); db.commit()

@@ -6,7 +6,7 @@
 
 ### Project enquiries, clients, quotations, site stock, vendors and MIS — automated, SQL-first
 
-![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-57-0E9F6E?style=flat-square&labelColor=1E293B)
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-61-0E9F6E?style=flat-square&labelColor=1E293B)
 
 [← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
 
@@ -106,7 +106,7 @@ flowchart LR
   subgraph API["FastAPI app/"]
     R["Routers<br/>leads · customers · follow-ups<br/>inventory · orders · dashboard · auth"]
     S["Services<br/>pipeline · follow-ups · inventory<br/>csv_io · dashboard (SQL text)"]
-    SEC["Role stub<br/>X-Demo-Role: Admin/Manager/SalesRep"]
+    SEC["Demo login<br/>Admin vs Sales/Manager"]
     R --> S
     R --> SEC
   end
@@ -171,8 +171,17 @@ erDiagram
   import round-trips stage, probability, customer/owner and lost_reason
   (id/created_at regenerate); non-finite amounts are rejected per-row.
 - **Audit log** of creates, transitions, imports, stock adjustments, deletes.
-- **Role auth stub** — `Admin` / `Manager` / `SalesRep` policies per endpoint
-  (e.g. deletes and CSV import need Manager+). Demo header-based; see Limitations.
+- **Full CRUD in UI + API** — add/edit/delete clients (and contacts), project
+  enquiries, follow-ups, quotations/orders (draft lines editable; confirmed
+  lines stock-locked) and inventory items (add material + site stock in one
+  form; edit material/stock; delete guarded by reservations/order history),
+  with client- and server-side validation (required fields, email format,
+  non-negative money/stock, reserved ≤ on-hand, duplicate SKU/site checks).
+- **Two demo logins** — login screen with fictional accounts: **Admin**
+  (full access: deletes, material price changes, CSV import, audit log) and
+  **Sales/Manager** (view/add/edit day-to-day records and confirm orders; no
+  deletes, price changes, import or audit). Passwords are PBKDF2-hashed,
+  login returns a signed token; credentials are not in this repo.
 
 ## API
 
@@ -184,24 +193,25 @@ Interactive docs at `/docs` (OpenAPI) once running.
 | POST | `/api/leads` | Create lead | any |
 | GET/PATCH | `/api/leads/{id}` | Read / update lead | any |
 | POST | `/api/leads/{id}/transition` | Validated stage change | any |
-| DELETE | `/api/leads/{id}` | Delete lead | Manager+ |
+| DELETE | `/api/leads/{id}` | Delete lead | Admin |
 | GET | `/api/leads/export.csv` | Export leads CSV | any |
-| POST | `/api/leads/import` | Import leads (raw CSV body) | Manager+ |
-| GET/POST | `/api/customers`, POST `/api/customers/contacts` | Customers & contacts | any (delete Manager+) |
-| GET/POST | `/api/follow-ups?overdue_only=true`, POST `/api/follow-ups/{id}/complete` | Follow-up tasks | any |
-| GET | `/api/inventory?low_stock_only=true` | Inventory + low-stock flag | any |
-| POST | `/api/inventory/products`, `/api/inventory`, `/api/inventory/{id}/adjust` | Products & stock | Manager+ |
-| GET/POST | `/api/orders`, PATCH `/api/orders/{id}/status` | Sales orders (stock reservation) | any (status Manager+) |
+| POST | `/api/leads/import` | Import leads (raw CSV body) | Admin |
+| GET/POST/PATCH/DELETE | `/api/customers`, `/api/customers/contacts` | Clients & contacts CRUD | edit any, delete Admin |
+| GET/POST/PATCH/DELETE | `/api/follow-ups`, POST `/api/follow-ups/{id}/complete` | Follow-up tasks CRUD | edit any, delete Admin |
+| GET/POST/PATCH/DELETE | `/api/inventory`, `/api/inventory/products`, POST `/api/inventory/items` | Materials + site stock CRUD (add item = material+stock) | Admin+Sales/Manager; delete/price-change Admin |
+| GET/POST/PATCH/DELETE | `/api/orders`, PATCH `/api/orders/{id}/status` | Quotations/orders CRUD (draft lines editable) | edit any, status Admin+Sales/Manager, delete Admin |
 | GET | `/api/dashboard/kpis` · `/funnel` · `/top-customers` · `/monthly-sales` | SQL reporting | any |
 | GET | `/api/dashboard/intelligence?stale_days&top_n` | Scores, priority queue, forecast, stale/at-risk, reminders | any |
 | GET | `/api/leads/priority?limit` · `/api/leads/{id}/score` | Ranked queue / one lead's score + next-best-action | any |
 | GET | `/api/follow-ups/reminders?horizon_days` | Overdue/today/soon/upcoming reminder buckets | any |
-| GET | `/api/dashboard/audit-log` | Audit trail | Manager+ |
-| POST | `/api/auth/login`, GET `/api/auth/me` | Auth **stub** | — |
+| GET | `/api/dashboard/audit-log` | Audit trail | Admin |
+| POST | `/api/auth/login`, GET `/api/auth/me` | Demo login (Admin / Sales-Manager), signed token + permissions | — |
 | GET | `/health`, `/` | Health check, dashboard UI | — |
 
-Role is sent as a header in this demo: `X-Demo-Role: Manager`
-(default `SalesRep`), optionally `X-Demo-User: you@example.com`.
+The UI opens on a login screen (two fictional demo accounts, credentials
+handed out separately — not in this repo). API calls send
+`Authorization: Bearer <token>`; legacy `X-Demo-Role: Admin|Manager|SalesRep`
+headers still work for scripts/tests.
 
 ## Design & UX
 
@@ -249,7 +259,7 @@ pip install -r requirements.txt   # includes pytest + httpx
 python -m pytest -q
 ```
 
-Tests (55) cover pipeline transition rules (full 7×7 matrix),
+Tests (61) cover pipeline transition rules (full 7×7 matrix),
 overdue/escalation logic and boundaries, dashboard KPI SQL vs Python
 recomputation (KPIs, funnel, top customers, monthly sales), CSV
 parsing/export/round-trip, inventory and order stock lifecycle
@@ -269,7 +279,7 @@ app/
   database.py        engine/session, DATABASE_URL (SQLite/PG/SQL Server)
   models.py          SQLAlchemy 2.0 models mirroring database/schema.sql
   schemas.py         Pydantic v2 request/response models
-  security.py        role auth stub (Admin/Manager/SalesRep policies)
+  security.py        demo logins (Admin/Sales-Manager), token + role policies
   audit.py           audit-log helper
   seed.py            fictional demo data
   services/          pipeline · followups · inventory · csv_io · dashboard (SQL) · intelligence
@@ -282,9 +292,10 @@ tests/               pytest suite (unit + API)
 
 ## Limitations (deliberate, demo scope)
 
-- **Auth is a stub**: header-based roles, no password hashing/JWT/OIDC. The
-  per-endpoint policies show the intended shape; replace `app/security.py`
-  before any real deployment.
+- **Demo auth**: two fictional logins with PBKDF2-hashed passwords and an
+  HMAC-signed token — enough to demonstrate Admin vs Sales/Manager
+  permissions, not production identity. Replace `app/security.py` with
+  JWT/OIDC + a real user table before any real deployment.
 - **SQLite demo default**; monthly-sales SQL uses SQLite `strftime` (PostgreSQL
   / SQL Server equivalents are noted in `database/queries.sql`).
 - Tables are created with `create_all` for the demo; Alembic migrations are

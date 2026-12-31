@@ -5,7 +5,7 @@ from ..database import get_db
 from sqlalchemy.orm import joinedload, selectinload
 from ..models import AuditLog, InventoryItem, OrderLine, SalesOrder
 from ..schemas import AuditOut
-from ..security import Actor, any_role, manager_up
+from ..security import Actor, admin_only, any_role
 from ..services import dashboard as svc
 from ..services.intelligence import insights_from_db
 from ..services.inventory_sales import inventory_sales
@@ -28,7 +28,7 @@ def intelligence(db:Session=Depends(get_db),actor:Actor=Depends(any_role),
     return insights_from_db(db,stale_days=min(max(stale_days,1),365),
                             top_n=min(max(top_n,1),50))
 @router.get("/audit-log",response_model=list[AuditOut])
-def audit_log(db:Session=Depends(get_db),actor:Actor=Depends(manager_up),limit:int=50):
+def audit_log(db:Session=Depends(get_db),actor:Actor=Depends(admin_only),limit:int=50):
     return list(db.scalars(select(AuditLog).order_by(AuditLog.created_at.desc())
                            .limit(min(max(limit,1),200))))
 

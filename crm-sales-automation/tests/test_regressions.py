@@ -102,8 +102,10 @@ def test_csv_export_import_roundtrip_unit():
 
 def test_csv_import_api_guards(client):
     assert client.post("/api/leads/import", content=b"title\n\xff\xfe\n",
-                       headers=MGR).status_code == 422
-    r = client.post("/api/leads/import", headers=MGR, content=(
+                       headers=ADMIN).status_code == 422
+    assert client.post("/api/leads/import", content="title\nX\n",
+                       headers=MGR).status_code == 403  # import is Admin-only
+    r = client.post("/api/leads/import", headers=ADMIN, content=(
         "title,stage,customer_id\nGhost customer,New,999999\n"
         "Regression imported won,Won,\n"))
     body = r.json()
@@ -116,7 +118,7 @@ def test_csv_full_export_reimport_preserves_stages(client):
     before = Counter(l["stage"] for l in
                      client.get("/api/leads", params={"page_size": 100}).json()["items"])
     exported = client.get("/api/leads/export.csv").text
-    r = client.post("/api/leads/import", content=exported, headers=MGR).json()
+    r = client.post("/api/leads/import", content=exported, headers=ADMIN).json()
     assert r["errors"] == [] and r["imported"] == sum(before.values())
     after = Counter(l["stage"] for l in
                     client.get("/api/leads", params={"page_size": 100}).json()["items"])
@@ -229,13 +231,13 @@ def test_delete_conflicts_are_409_not_500(client):
     lead = client.post("/api/leads", json={
         "title": "Regression cust lead", "customer_id": cust["id"]}).json()
     assert client.delete(f"/api/customers/{cust['id']}",
-                         headers=MGR).status_code == 409
+                         headers=ADMIN).status_code == 409
     pid, _ = _product_with_stock(client, "SKU-REG-DEL", on_hand=5)
     order = client.post("/api/orders", json={
         "customer_id": cust["id"], "lead_id": lead["id"],
         "lines": [{"product_id": pid, "quantity": 1}]})
     assert order.status_code == 201
-    assert client.delete(f"/api/leads/{lead['id']}", headers=MGR).status_code == 409
+    assert client.delete(f"/api/leads/{lead['id']}", headers=ADMIN).status_code == 409
     assert client.get(f"/api/customers/{cust['id']}").status_code == 200
 
 
@@ -293,13 +295,14 @@ def test_auth_role_matrix(client):
         client.get("/api/dashboard/audit-log", headers=REP),
     ):
         assert resp.status_code == 403, resp.text
-    # Manager + Admin allowed; role header is case-insensitive
-    assert client.get("/api/dashboard/audit-log", headers=MGR).status_code == 200
+    # Sales/Manager: operational work yes; audit/deletes/import are Admin-only
+    assert client.get("/api/dashboard/audit-log", headers=MGR).status_code == 403
     assert client.get("/api/dashboard/audit-log", headers=ADMIN).status_code == 200
     assert client.get("/api/auth/me", headers={"X-Demo-Role": "manager"}).json()["role"] == "Manager"
     assert client.get("/api/auth/me", headers={"X-Demo-Role": "SuperUser"}).status_code == 400
     assert client.delete(f"/api/leads/{lead['id']}", headers=ADMIN).status_code == 204
-    assert client.delete(f"/api/customers/{cust['id']}", headers=MGR).status_code == 204
+    assert client.delete(f"/api/customers/{cust['id']}", headers=MGR).status_code == 403
+    assert client.delete(f"/api/customers/{cust['id']}", headers=ADMIN).status_code == 204
     assert client.patch(f"/api/orders/{order['id']}/status",
                         json={"status": "Cancelled"}, headers=MGR).status_code == 200
 
@@ -365,6 +368,6 @@ def test_smoke_all_get_endpoints(client):
                  "/api/dashboard/monthly-sales", "/api/auth/me", "/docs",
                  "/openapi.json"):
         assert client.get(path).status_code == 200, path
-    assert client.get("/api/dashboard/audit-log", headers=MGR).status_code == 200
+    assert client.get("/api/dashboard/audit-log", headers=ADMIN).status_code == 200
     assert client.get("/api/leads/999999").status_code == 404
     assert client.get("/api/customers/999999").status_code == 404

@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from ..audit import log_audit
 from ..database import get_db
 from ..models import Contact, Customer, Lead, SalesOrder, User
-from ..schemas import ContactIn, ContactOut, CustomerIn, CustomerOut
-from ..security import Actor, any_role, manager_up
+from ..schemas import (ContactIn, ContactOut, ContactUpdate, CustomerIn,
+                       CustomerOut, CustomerUpdate)
+from ..security import Actor, admin_only, any_role
 from .common import like_pattern, paginate
 router=APIRouter(prefix="/api/customers",tags=["customers"])
 
@@ -41,8 +42,42 @@ def create_contact(payload:ContactIn,db:Session=Depends(get_db),actor:Actor=Depe
     contact=Contact(**payload.model_dump()); db.add(contact); db.commit(); db.refresh(contact)
     return contact
 
+@router.patch("/{customer_id}",response_model=CustomerOut)
+def update_customer(customer_id:int,payload:CustomerUpdate,db:Session=Depends(get_db),
+                    actor:Actor=Depends(any_role)):
+    c=db.get(Customer,customer_id)
+    if not c: raise HTTPException(404,"Client not found")
+    updates=payload.model_dump(exclude_unset=True)
+    if updates.get("owner_id") is not None and not db.get(User,updates["owner_id"]):
+        raise HTTPException(404,"Owner (user) not found")
+    for k,v in updates.items(): setattr(c,k,v)
+    log_audit(db,actor,"update","customer",c.id,c.name); db.commit(); db.refresh(c); return c
+
+@router.get("/{customer_id}/contacts",response_model=list[ContactOut])
+def list_contacts(customer_id:int,db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
+    if not db.get(Customer,customer_id): raise HTTPException(404,"Client not found")
+    return list(db.scalars(select(Contact).where(Contact.customer_id==customer_id)
+                           .order_by(Contact.is_primary.desc(),Contact.name)))
+
+@router.patch("/contacts/{contact_id}",response_model=ContactOut)
+def update_contact(contact_id:int,payload:ContactUpdate,db:Session=Depends(get_db),
+                   actor:Actor=Depends(any_role)):
+    contact=db.get(Contact,contact_id)
+    if not contact: raise HTTPException(404,"Contact not found")
+    for k,v in payload.model_dump(exclude_unset=True).items():
+        if v is not None: setattr(contact,k,v)
+    log_audit(db,actor,"update","contact",contact.id,contact.name)
+    db.commit(); db.refresh(contact); return contact
+
+@router.delete("/contacts/{contact_id}",status_code=204)
+def delete_contact(contact_id:int,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
+    contact=db.get(Contact,contact_id)
+    if not contact: raise HTTPException(404,"Contact not found")
+    log_audit(db,actor,"delete","contact",contact.id,contact.name)
+    db.delete(contact); db.commit()
+
 @router.delete("/{customer_id}",status_code=204)
-def delete_customer(customer_id:int,db:Session=Depends(get_db),actor:Actor=Depends(manager_up)):
+def delete_customer(customer_id:int,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
     c=db.get(Customer,customer_id)
     if not c: raise HTTPException(404,"Customer not found")
     # Contacts cascade, but leads/orders are history: refuse rather than

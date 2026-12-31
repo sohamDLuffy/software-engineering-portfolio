@@ -18,17 +18,19 @@ def test_lead_transition_validation(client):
     assert bad.status_code==422
     ok=client.post(f"/api/leads/{lead['id']}/transition",json={"to_stage":"Contacted"})
     assert ok.status_code==200 and ok.json()["probability"]==25
-def test_role_stub_blocks_salesrep_delete(client):
+def test_delete_is_admin_only(client):
     lead=client.post("/api/leads",json={"title":"Delete me (fictional)"}).json()
-    assert client.delete(f"/api/leads/{lead['id']}").status_code==403  # default SalesRep
-    r=client.delete(f"/api/leads/{lead['id']}",headers={"X-Demo-Role":"Manager"})
+    assert client.delete(f"/api/leads/{lead['id']}").status_code==403  # SalesRep
+    assert client.delete(f"/api/leads/{lead['id']}",
+                         headers={"X-Demo-Role":"Manager"}).status_code==403  # Sales/Manager
+    r=client.delete(f"/api/leads/{lead['id']}",headers={"X-Demo-Role":"Admin"})
     assert r.status_code==204
 def test_csv_export_and_import(client):
     csv_text=client.get("/api/leads/export.csv").text
     assert csv_text.startswith("id,title,")
     r=client.post("/api/leads/import",
                   content="title,source,estimated_value\nImported lead (fictional),Web,50000\n",
-                  headers={"X-Demo-Role":"Manager","Content-Type":"text/csv"})
+                  headers={"X-Demo-Role":"Admin","Content-Type":"text/csv"})
     assert r.json()=={"imported":1,"errors":[]}
 def test_overdue_and_low_stock_endpoints(client):
     f=client.get("/api/follow-ups",params={"overdue_only":True}).json()

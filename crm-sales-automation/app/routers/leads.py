@@ -6,7 +6,7 @@ from ..audit import log_audit
 from ..database import get_db
 from ..models import Customer, Lead, LeadSource, LeadStage, SalesOrder, User
 from ..schemas import LeadIn, LeadOut, LeadUpdate, StageTransitionIn
-from ..security import Actor, any_role, manager_up
+from ..security import Actor, admin_only, any_role
 from ..services.csv_io import export_leads_csv, parse_leads_csv
 from ..models import FollowUpTask
 from ..services.intelligence import lead_score, next_best_action, pipeline_insights
@@ -59,7 +59,7 @@ def export_csv(db:Session=Depends(get_db),actor:Actor=Depends(any_role)):
                              media_type="text/csv")
 
 @router.post("/import")
-async def import_csv(request:Request,db:Session=Depends(get_db),actor:Actor=Depends(manager_up)):
+async def import_csv(request:Request,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
     '''Body: raw CSV text with header title,contact_name,email,phone,source,estimated_value,probability'''
     try: text=(await request.body()).decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -102,7 +102,7 @@ def update_lead(lead_id:int,payload:LeadUpdate,db:Session=Depends(get_db),actor:
     lead=db.get(Lead,lead_id)
     if not lead: raise HTTPException(404,"Lead not found")
     updates=payload.model_dump(exclude_unset=True)
-    if "owner_id" in updates: _check_refs(db,None,updates["owner_id"])
+    _check_refs(db,updates.get("customer_id"),updates.get("owner_id"))
     if ("probability" in updates and lead.stage in (LeadStage.WON,LeadStage.LOST)
             and updates["probability"]!= (100 if lead.stage==LeadStage.WON else 0)):
         raise HTTPException(422,"Probability of a Won/Lost lead is fixed at 100/0")
@@ -123,7 +123,7 @@ def transition(lead_id:int,payload:StageTransitionIn,db:Session=Depends(get_db),
     db.commit(); db.refresh(lead); return lead
 
 @router.delete("/{lead_id}",status_code=204)
-def delete_lead(lead_id:int,db:Session=Depends(get_db),actor:Actor=Depends(manager_up)):
+def delete_lead(lead_id:int,db:Session=Depends(get_db),actor:Actor=Depends(admin_only)):
     lead=db.get(Lead,lead_id)
     if not lead: raise HTTPException(404,"Lead not found")
     if db.scalar(select(func.count()).select_from(SalesOrder)
