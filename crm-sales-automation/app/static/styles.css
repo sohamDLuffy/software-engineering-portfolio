@@ -86,3 +86,16 @@ button.danger{color:#fecaca;border-color:#7f1d1d}
  align-items:end;margin-bottom:10px}
 @media (max-width:640px){.modal-fields{grid-template-columns:1fr}
  .order-line{grid-template-columns:1fr 1fr}}
+
+/* --- Dashboard first page --- */
+#dashboard{display:grid;gap:14px}
+#dashboard h2{margin:0}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.dash-card{display:grid;gap:10px;align-content:start}
+.dash-card h3{margin:0}
+.dash-big{font-size:28px;font-weight:800;margin:0}
+.dash-big small{font-size:13px;color:var(--muted);font-weight:500}
+.bar-row{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;font-size:13px}
+.bar-track{background:#0b1220;border:1px solid var(--line);border-radius:999px;height:12px;overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--accent);border-radius:999px}
+@media (max-width:640px){.dashboard-grid{grid-template-columns:1fr}.bar-row{grid-template-columns:96px 1fr auto}}

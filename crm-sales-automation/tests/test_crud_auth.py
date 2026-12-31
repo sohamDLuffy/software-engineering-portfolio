@@ -162,3 +162,18 @@ def test_enquiry_followup_quotation_order_edit(client):
                         json={"customer_id":cust["id"]}).status_code==422  # read-only
     assert client.delete(f"/api/orders/{quote['id']}",headers=ADMIN).status_code==204
     assert client.delete(f"/api/follow-ups/{fu['id']}",headers=ADMIN).status_code==204
+
+
+def test_login_title_and_dashboard_first_page(client):
+    html = client.get("/").text
+    assert "<title>Login</title>" in html
+    assert '<h1 id="login-h">Login</h1>' in html
+    assert "Construction CRM" not in html
+    # Dashboard is the first main section, before the CRUD sections.
+    assert html.index('id="dashboard"') < html.index('id="clients-section"')
+    assert 'id="dashboard-summary"' in html
+    js = client.get("/static/app.js").text
+    assert "renderDashboard(kpis,intel,mis)" in js
+    for label in ("Clients", "Enquiries by stage", "Quotations & sales orders",
+                  "Inventory", "Follow-ups", "Forecast & priority"):
+        assert label in js

@@ -1,4 +1,4 @@
-// Construction CRM frontend: demo login (Admin vs Sales/Manager), full CRUD
+// CRM frontend: demo login (Admin vs Sales/Manager), full CRUD
 // forms for clients, enquiries, quotations/orders, inventory items and
 // follow-ups, plus KPIs/MIS/kanban. All API text escaped before insertion.
 const STAGES=["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
@@ -33,12 +33,14 @@ const actions=(kind,id,extra="")=>`<span class="row-actions">
 
 /* ---------------- login ---------------- */
 function showApp(){
+  document.title="Dashboard";
   $("login-screen").hidden=true;$("app").hidden=false;
   $("user-name").textContent=`${session.name} (${session.email})`;
   $("user-role").textContent=session.role_label;
   load();
 }
 function logout(msg){
+  document.title="Login";
   session=null;localStorage.removeItem("crm-session");
   $("app").hidden=true;$("login-screen").hidden=false;
   if(msg){const e=$("login-error");e.textContent=msg;e.hidden=false}
@@ -90,6 +92,56 @@ function renderIntelligence(d){
  $("reminder-buckets").innerHTML=`<div class="buckets">
    ${bucket("Overdue",rem.overdue,"overdue")}${bucket("Due today",rem.due_today,"due")}
    ${bucket("Due soon (7d)",rem.due_soon,"")}${bucket("Later",rem.upcoming,"muted")}</div>`;
+}
+
+
+function barRows(rows,max,format=v=>v){
+ return rows.map(([label,value])=>`<div class="bar-row"><span>${esc(label)}</span>
+  <span class="bar-track"><span class="bar-fill" style="width:${max?Math.max(3,Math.round(value/max*100)):0}%"></span></span>
+  <b>${esc(format(value))}</b></div>`).join("")||`<p class="empty">No data yet.</p>`}
+function summaryTable(headers,rows,empty){
+ return rows.length?`<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead>
+  <tbody>${rows.join("")}</tbody></table></div>`:`<p class="empty">${esc(empty)}</p>`}
+function renderDashboard(k,intel,mis){
+ const quotes=cache.orders.filter(o=>o.status==="Draft");
+ const sales=cache.orders.filter(o=>o.status!=="Draft");
+ const sum=(rows,f)=>rows.reduce((a,r)=>a+Number(f(r)||0),0);
+ const stageRows=STAGES.map(st=>[st,cache.leads.filter(l=>l.stage===st).length]);
+ const low=cache.inventory.filter(i=>i.is_low_stock);
+ const pending=cache.followups.filter(t=>t.status==="Pending");
+ const overdue=pending.filter(t=>t.is_overdue);
+ const topClients=[...cache.clients].slice(0,5);
+ const recentOrders=[...cache.orders].slice(0,5);
+ const priority=(intel.priority_queue||[]).slice(0,5);
+ $("dashboard-summary").innerHTML=`
+  <article class="card dash-card"><h3>Clients</h3>
+    <p class="dash-big">${cache.clients.length}</p>
+    ${summaryTable(["Client","City / site"],topClients.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.city||"—")}</td></tr>`),"No clients yet.")}
+    <a href="#clients-section">View / add clients →</a></article>
+  <article class="card dash-card"><h3>Enquiries by stage</h3>
+    <p class="dash-big">${cache.leads.length} <small>enquiries · ${fmt(k.open_pipeline_value)} open</small></p>
+    ${barRows(stageRows,Math.max(1,...stageRows.map(r=>r[1])))}
+    <a href="#leads-section">View / add enquiries →</a></article>
+  <article class="card dash-card"><h3>Quotations & sales orders</h3>
+    ${barRows([["Quotations",sum(quotes,o=>o.total_amount)],["Sales orders",sum(sales,o=>o.total_amount)]],
+      Math.max(1,sum(quotes,o=>o.total_amount),sum(sales,o=>o.total_amount)),fmt)}
+    ${summaryTable(["Number","Client","Status","Value"],recentOrders.map(o=>`<tr><td>${esc(o.order_number)}</td><td>${esc(o.customer_name)}</td><td>${esc(o.status)}</td><td>${fmt(o.total_amount)}</td></tr>`),"No quotations or orders yet.")}
+    <a href="#orders-section">View / add quotations & orders →</a></article>
+  <article class="card dash-card"><h3>Inventory</h3>
+    <p class="dash-big">${fmt(mis.totals.stock_value_selling)} <small>stock at selling price</small></p>
+    ${barRows(mis.by_site.map(x=>[x.site,x.stock_value_selling]),
+      Math.max(1,...mis.by_site.map(x=>x.stock_value_selling)),fmt)}
+    <p class="${low.length?"low":"ok"}">${low.length?`⚠ ${low.length} low-stock: ${low.map(i=>esc(i.product_name)+" at "+esc(i.warehouse)).join(", ")}`:"✓ No low-stock materials"}</p>
+    <a href="#inventory-section">View / add inventory →</a></article>
+  <article class="card dash-card"><h3>Follow-ups</h3>
+    <p class="dash-big">${pending.length} <small>pending · ${overdue.length} overdue</small></p>
+    ${summaryTable(["Follow-up","Due","Priority"],pending.slice(0,5).map(t=>`<tr><td>${esc(t.title)}</td><td class="${t.is_overdue?"overdue":""}">${esc(new Date(t.due_at).toLocaleDateString())}</td><td>${esc(t.priority)}</td></tr>`),"No pending follow-ups.")}
+    <a href="#reminders">View / add follow-ups →</a></article>
+  <article class="card dash-card"><h3>Forecast & priority</h3>
+    <p class="dash-big">${fmt(intel.forecast.weighted_open_pipeline)} <small>weighted forecast</small></p>
+    <p class="muted">Expected next 30 days: ${fmt(intel.forecast.next_30_days.weighted_value)} · At-risk value: ${fmt(intel.kpis.at_risk_value)}</p>
+    ${summaryTable(["Work first","Stage","Value"],priority.map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.stage)}</td><td>${fmt(r.estimated_value)}</td></tr>`),"No open enquiries to prioritise.")}
+    <a href="#intelligence">Full MIS / forecast →</a></article>`;
 }
 
 function renderKanban(leads){$("kanban").innerHTML=STAGES.map(s=>{
@@ -158,8 +210,8 @@ function renderFollowups(){const rows=cache.followups;
 
 async function load(){
  try{
-  renderKpis(await getJSON("/api/dashboard/kpis"));
-  renderIntelligence(await getJSON("/api/dashboard/intelligence"));
+  const kpis=await getJSON("/api/dashboard/kpis");renderKpis(kpis);
+  const intel=await getJSON("/api/dashboard/intelligence");renderIntelligence(intel);
   cache.clients=(await getJSON("/api/customers?page_size=100")).items;renderClients();
   await loadLeads();
   cache.orders=(await getJSON("/api/orders?page_size=100")).items;renderOrders();
@@ -173,6 +225,7 @@ async function load(){
    +`<p><strong>Stock ageing (at cost):</strong> ${mis.ageing.map(a=>`${esc(a.bucket)}: ${a.rows} row(s), ${fmt(a.stock_value_cost)}`).join(" · ")}</p>`
    +`<p><strong>Vendors:</strong> ${mis.vendors.map(v=>`${esc(v.vendor)} (${v.materials} material(s), ${fmt(v.stock_value_cost)} stock at cost)`).join(" · ")}</p>`
    +`<p class="muted">Quotation pipeline ${fmt(mis.totals.quotation_value)} · Sales orders ${fmt(mis.totals.sales_order_value)} · Total stock ${fmt(mis.totals.stock_value_selling)} at selling / ${fmt(mis.totals.stock_value_cost)} at cost.</p>`;
+  renderDashboard(kpis,intel,mis);
   setStatus(`Signed in as ${session.role_label}. Live fictional demo data — add/edit records with the buttons; changes save to the API.`);
  }catch(e){setStatus("Could not load dashboard: "+e.message)}
 }

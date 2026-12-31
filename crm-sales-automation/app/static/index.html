@@ -1,13 +1,12 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Construction CRM — Projects, Clients, Material Inventory & Sales</title>
+<title>Login</title>
 <link rel="stylesheet" href="/static/styles.css"></head><body>
 <a class="skip" href="#main">Skip to dashboard</a>
 
 <section id="login-screen" class="login-screen" aria-labelledby="login-h">
   <form id="login-form" class="login-card" novalidate>
-    <div class="login-logo" aria-hidden="true">C</div>
-    <h1 id="login-h">Construction CRM</h1>
+    <h1 id="login-h">Login</h1>
     <label>Email <input id="login-email" type="email" autocomplete="username"
       required placeholder="you@demo.example"></label>
     <label>Password <input id="login-password" type="password"
@@ -20,14 +19,14 @@
 
 <div id="app" hidden>
 <header>
-  <div><h1>Construction CRM</h1>
-  <p class="sub">Projects/sites · clients · enquiries · quotations · material inventory · vendors · site follow-ups · MIS — fictional demo data · <a href="/docs">API docs</a></p></div>
+  <div><h1>Dashboard</h1>
+  <p class="sub">Clients · enquiries · quotations · orders · inventory · follow-ups · forecast — fictional demo data · <a href="/docs">API docs</a></p></div>
   <div class="user-chip">
     <span id="user-name"></span> <span id="user-role" class="badge"></span>
     <button id="logout" type="button">Sign out</button>
   </div>
   <nav aria-label="Dashboard sections">
-    <a href="#clients-section">Clients</a><a href="#intelligence">MIS / Forecast</a>
+    <a href="#dashboard">Dashboard</a><a href="#clients-section">Clients</a><a href="#intelligence">MIS / Forecast</a>
     <a href="#pipeline">Enquiry Pipeline</a><a href="#leads-section">Enquiries</a>
     <a href="#orders-section">Quotations & Orders</a>
     <a href="#inventory-section">Material Stock</a><a href="#reminders">Site Follow-ups</a>
@@ -35,7 +34,13 @@
 </header>
 <main id="main">
 <p id="status" class="status" role="status" aria-live="polite">Loading dashboard…</p>
-<section class="kpis" id="kpis" aria-label="Key metrics"></section>
+<section id="dashboard" aria-label="Dashboard">
+  <div class="card-head"><span class="hint">Everything stored in the CRM, compiled in one place</span></div>
+  <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+  <div class="dashboard-grid" id="dashboard-summary">
+    <p class="empty">Compiling clients, enquiries, quotations, orders, inventory, follow-ups and forecast…</p>
+  </div>
+</section>
 
 <section class="card" id="clients-section" aria-labelledby="clients-h">
   <div class="card-head"><h2 id="clients-h">Clients</h2>
