@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS products (
   id INTEGER PRIMARY KEY,
   sku VARCHAR(60) NOT NULL UNIQUE,
   name VARCHAR(200) NOT NULL, category VARCHAR(120),
+  unit VARCHAR(30), vendor_name VARCHAR(200),
+  cost_price NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (cost_price >= 0),
   unit_price NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (unit_price >= 0),
   is_active BOOLEAN NOT NULL DEFAULT 1
 );
@@ -106,6 +108,7 @@ CREATE TABLE IF NOT EXISTS inventory_items (
   quantity_on_hand INTEGER NOT NULL DEFAULT 0 CHECK (quantity_on_hand >= 0),
   quantity_reserved INTEGER NOT NULL DEFAULT 0 CHECK (quantity_reserved >= 0),
   reorder_level INTEGER NOT NULL DEFAULT 10 CHECK (reorder_level >= 0),
+  received_at DATETIME,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CHECK (quantity_reserved <= quantity_on_hand),  -- available can never go negative
   UNIQUE (product_id, warehouse)

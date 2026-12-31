@@ -7,6 +7,7 @@ from ..models import InventoryItem, Product
 from ..schemas import InventoryIn, InventoryOut, ProductIn, StockAdjustIn
 from ..security import Actor, any_role, manager_up
 from ..services.inventory import adjust
+from ..services.inventory_sales import age_days, margin_pct
 from .common import like_pattern
 router=APIRouter(prefix="/api/inventory",tags=["inventory"])
 
@@ -16,7 +17,13 @@ def _out(item:InventoryItem)->InventoryOut:
         product_name=item.product.name if item.product else "",
         warehouse=item.warehouse,quantity_on_hand=item.quantity_on_hand,
         quantity_reserved=item.quantity_reserved,reorder_level=item.reorder_level,
-        available=item.available,is_low_stock=item.is_low_stock)
+        available=item.available,is_low_stock=item.is_low_stock,
+        unit=item.product.unit if item.product else None,
+        vendor_name=item.product.vendor_name if item.product else None,
+        cost_price=item.product.cost_price if item.product else 0,
+        unit_price=item.product.unit_price if item.product else 0,
+        margin_pct=margin_pct(item.product.cost_price,item.product.unit_price) if item.product else None,
+        received_at=item.received_at,age_days=age_days(item.received_at))
 
 @router.get("")
 def list_inventory(db:Session=Depends(get_db),actor:Actor=Depends(any_role),

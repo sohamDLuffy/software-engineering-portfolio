@@ -73,7 +73,7 @@ def test_sql_constraints_reject_invalid_rows(sql_db):
         "INSERT INTO leads(title,probability) VALUES('x',101)",
         "INSERT INTO leads(title,estimated_value) VALUES('x',-1)",
         "INSERT INTO leads(title,customer_id) VALUES('x',999999)",  # FK
-        "INSERT INTO products(sku,name,unit_price) VALUES('SKU-POS-01','dup',1)",
+        "INSERT INTO products(sku,name,unit_price) VALUES('MAT-CEM-01','dup',1)",
         "INSERT INTO order_lines(order_id,product_id,quantity,unit_price) "
         "VALUES(1,1,0,10)",
     ]

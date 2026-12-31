@@ -10,7 +10,7 @@ def test_health_and_dashboard(client):
 def test_leads_search_filter_pagination(client):
     d=client.get("/api/leads",params={"stage":"Proposal","page_size":1}).json()
     assert d["total"]==2 and len(d["items"])==1 and d["pages"]==2
-    d=client.get("/api/leads",params={"q":"warehouse"}).json()
+    d=client.get("/api/leads",params={"q":"Tower"}).json()
     assert d["total"]==1
 def test_lead_transition_validation(client):
     lead=client.post("/api/leads",json={"title":"Test lead (fictional)"}).json()
@@ -34,13 +34,13 @@ def test_overdue_and_low_stock_endpoints(client):
     f=client.get("/api/follow-ups",params={"overdue_only":True}).json()
     assert f["total"]==2 and all(x["is_overdue"] for x in f["items"])
     inv=client.get("/api/inventory",params={"low_stock_only":True}).json()
-    assert len(inv["items"])==1 and inv["items"][0]["sku"]=="SKU-SCN-02"
+    assert len(inv["items"])==1 and inv["items"][0]["sku"]=="MAT-STL-02"
 def test_order_reserves_stock_and_rejects_oversell(client):
     inv=client.get("/api/inventory").json()["items"]
-    scanner=[i for i in inv if i["sku"]=="SKU-SCN-02"][0]
+    scanner=[i for i in inv if i["sku"]=="MAT-STL-02" and i["warehouse"]=="Thane Site Store"][0]
     too_many=client.post("/api/orders",json={"customer_id":1,"lines":[
         {"product_id":scanner["product_id"],"quantity":999}]})
     assert too_many.status_code==422
     ok=client.post("/api/orders",json={"customer_id":1,"lines":[
         {"product_id":scanner["product_id"],"quantity":2}]})
-    assert ok.status_code==201 and float(ok.json()["total_amount"])==9000.0
+    assert ok.status_code==201 and float(ok.json()["total_amount"])==124000.0

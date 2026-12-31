@@ -1,50 +1,68 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CRM Sales Automation — Dashboard</title>
+<title>Construction CRM — Projects, Clients, Material Inventory & Sales</title>
 <link rel="stylesheet" href="/static/styles.css"></head><body>
 <a class="skip" href="#main">Skip to dashboard</a>
 <header>
-  <div><h1>CRM Sales Automation</h1>
-  <p class="sub">Clean-room recreation · fictional demo data · <a href="/docs">API docs</a></p></div>
+  <div><h1>Construction CRM</h1>
+  <p class="sub">Projects/sites · clients · enquiries · quotations · material inventory · vendors · site follow-ups · MIS — fictional demo data · <a href="/docs">API docs</a></p></div>
   <nav aria-label="Dashboard sections">
-    <a href="#intelligence">Intelligence</a><a href="#pipeline">Pipeline</a>
-    <a href="#leads-section">Leads</a><a href="#reminders">Reminders</a>
-    <a href="#inventory-section">Inventory</a>
+    <a href="#clients-section">Clients</a><a href="#intelligence">MIS / Forecast</a>
+    <a href="#pipeline">Enquiry Pipeline</a><a href="#leads-section">Enquiries</a>
+    <a href="#orders-section">Quotations & Orders</a>
+    <a href="#inventory-section">Material Stock</a><a href="#reminders">Site Follow-ups</a>
   </nav>
 </header>
 <main id="main">
 <p id="status" class="status" role="status" aria-live="polite">Loading dashboard…</p>
 <section class="kpis" id="kpis" aria-label="Key metrics"></section>
 
+<section class="card" id="clients-section" aria-labelledby="clients-h">
+  <div class="card-head"><h2 id="clients-h">Clients</h2>
+  <span class="hint">Developers, industrial clients & housing societies — every enquiry, quotation and order links back to a client</span></div>
+  <div id="clients"><p class="empty">Loading clients…</p></div>
+</section>
+
 <section class="card" id="intelligence" aria-labelledby="intel-h">
-  <div class="card-head"><h2 id="intel-h">Pipeline intelligence</h2>
-  <span class="hint">Scores explain themselves — stage, value, recency, contactability</span></div>
+  <div class="card-head"><h2 id="intel-h">MIS — forecast & priority</h2>
+  <span class="hint">Enquiry scores explain themselves — stage, value, recency, contactability</span></div>
   <div id="forecast" class="forecast"></div>
-  <h3>Work these first</h3>
+  <h3>Work these project enquiries first</h3>
   <div id="priority"><p class="empty">Loading priority queue…</p></div>
 </section>
 
-<section class="card" id="pipeline" aria-labelledby="pipe-h"><h2 id="pipe-h">Sales pipeline</h2>
+<section class="card" id="pipeline" aria-labelledby="pipe-h"><h2 id="pipe-h">Project enquiry pipeline</h2>
 <div class="kanban" id="kanban"></div></section>
 
-<section class="card" id="leads-section" aria-labelledby="leads-h"><h2 id="leads-h">Leads</h2>
+<section class="card" id="leads-section" aria-labelledby="leads-h"><h2 id="leads-h">Project enquiries</h2>
 <div class="toolbar">
-  <label>Search <input id="q" type="search" placeholder="Title / contact / email"></label>
+  <label>Search <input id="q" type="search" placeholder="Project / site / contact"></label>
   <label>Stage <select id="stage"><option value="">All stages</option></select></label>
   <span class="pager"><button id="prev" type="button">← Prev</button>
   <span id="pageinfo" aria-live="polite"></span>
   <button id="next" type="button">Next →</button></span>
 </div>
 <div class="table-wrap"><table>
-<thead><tr><th scope="col">Title</th><th scope="col">Stage</th><th scope="col">Value (₹)</th>
+<thead><tr><th scope="col">Project / site enquiry</th><th scope="col">Stage</th><th scope="col">Value (₹)</th>
 <th scope="col">Prob.</th><th scope="col">Source</th></tr></thead>
-<tbody id="leads"><tr><td colspan="5" class="empty">Loading leads…</td></tr></tbody>
+<tbody id="leads"><tr><td colspan="5" class="empty">Loading enquiries…</td></tr></tbody>
 </table></div></section>
 
-<section class="card" id="reminders" aria-labelledby="rem-h"><h2 id="rem-h">Follow-up reminders</h2>
-<div id="reminder-buckets"><p class="empty">Loading reminders…</p></div></section>
+<section class="card" id="orders-section" aria-labelledby="orders-h">
+  <div class="card-head"><h2 id="orders-h">Quotations & sales orders</h2>
+  <span class="hint">Draft = quotation · Confirmed/Fulfilled = sales order · margin vs material cost</span></div>
+  <div id="orders"><p class="empty">Loading quotations & orders…</p></div>
+</section>
 
-<section class="card" id="inventory-section" aria-labelledby="inv-h"><h2 id="inv-h">Inventory</h2>
-<div id="inventory"><p class="empty">Loading inventory…</p></div></section>
+<section class="card" id="inventory-section" aria-labelledby="inv-h">
+  <div class="card-head"><h2 id="inv-h">Material inventory — branch / site stock</h2>
+  <span class="hint">Available = on-hand − reserved for site orders · low-stock vs reorder level</span></div>
+  <div id="inventory"><p class="empty">Loading material stock…</p></div>
+  <h3>Inventory-sales MIS — margins, ageing, vendors</h3>
+  <div id="inventory-mis"><p class="empty">Loading MIS…</p></div>
+</section>
+
+<section class="card" id="reminders" aria-labelledby="rem-h"><h2 id="rem-h">Site follow-ups</h2>
+<div id="reminder-buckets"><p class="empty">Loading site follow-ups…</p></div></section>
 </main>
 <script src="/static/app.js"></script></body></html>

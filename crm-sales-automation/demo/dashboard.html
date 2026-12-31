@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Standalone visual demo of the CRM Sales Automation app. All leads, values and numbers are fictional.">
-<title>CRM Sales Automation — Standalone Demo (fictional data)</title>
+<meta name="description" content="Standalone visual demo of the Construction CRM. All clients, projects, materials and numbers are fictional.">
+<title>Construction CRM — Standalone Demo (fictional data)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -176,11 +176,11 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
       <span class="mark" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#04263b" stroke-width="2.6" stroke-linecap="round">
           <path d="M4 19V10M10 19V5M16 19v-8M22 19H2"/></svg>
-      </span>CRM Sales Automation</a>
+      </span>Construction CRM</a>
     <span class="pill">Fictional demo data</span>
     <nav aria-label="Demo sections">
-      <a href="#overview">Overview</a><a href="#pipeline">Pipeline</a>
-      <a href="#chart">Stage value</a><a href="#intelligence">Intelligence</a><a href="#attention">Attention</a>
+      <a href="#clients">Clients</a><a href="#overview">Overview</a><a href="#pipeline">Enquiries</a>
+      <a href="#orders">Quotations & Orders</a><a href="#inventory">Material Stock</a><a href="#intelligence">MIS</a><a href="#attention">Site Follow-ups</a>
     </nav>
   </div>
 </header>
@@ -188,26 +188,26 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
 <div class="wrap">
   <div class="hero">
     <p class="eyebrow">FastAPI · SQLAlchemy · SQLite</p>
-    <h1>Every lead, <span class="grad">moving through<br>the pipeline.</span></h1>
-    <p class="lede">Clean-room recreation · <strong>all data fictional</strong> · no server needed.
+    <h1>Every project enquiry, <span class="grad">from client to<br>site delivery.</span></h1>
+    <p class="lede">Construction conversion of the original generic sales CRM · <strong>all data fictional</strong> · no server needed.
     Run the real app with <code>uvicorn app.main:app --reload</code>.</p>
-    <div class="funnel" aria-label="Pipeline stages: New, Contacted, Qualified, Proposal, Negotiation, Won, Lost">
+    <div class="funnel" aria-label="Enquiry stages: New, Contacted, Qualified, Proposal, Negotiation, Won, Lost">
       <span>New</span><span>Contacted</span><span>Qualified</span><span>Proposal</span>
       <span>Negotiation</span><span class="won">Won</span><span class="lost">Lost</span>
     </div>
   </div>
 
   <section id="overview" aria-labelledby="overview-h">
-    <div class="section-head"><h2 id="overview-h">Overview</h2><p>Headline numbers for the fictional demo set.</p></div>
+    <div class="section-head"><h2 id="overview-h">Overview — MIS headline numbers</h2><p>Clients, project enquiries, quotations, material stock and site follow-ups (fictional).</p></div>
     <div class="kpis" id="kpis"></div>
   </section>
 
   <section id="pipeline" aria-labelledby="pipeline-h">
-    <div class="section-head"><h2 id="pipeline-h">Pipeline</h2>
-      <p>Search, filter by stage, set a minimum deal value, or re-sort the cards.</p></div>
+    <div class="section-head"><h2 id="pipeline-h">Project enquiry pipeline</h2>
+      <p>Search projects/sites, filter by stage, set a minimum enquiry value, or re-sort.</p></div>
     <div class="toolbar">
-      <label class="field">Search leads
-        <input type="search" id="lead-search" placeholder="e.g. POS or warehouse" autocomplete="off">
+      <label class="field">Search enquiries
+        <input type="search" id="lead-search" placeholder="e.g. Tower B or warehouse shed" autocomplete="off">
       </label>
       <label class="field">Stage
         <select id="lead-stage"><option value="">All stages</option></select>
@@ -221,7 +221,7 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
         </select>
       </label>
       <label class="field">Minimum value <span class="slider-val" id="value-val">₹0</span>
-        <input type="range" id="lead-min" min="0" max="450000" step="10000" value="0" aria-describedby="value-val">
+        <input type="range" id="lead-min" min="0" max="4500000" step="100000" value="0" aria-describedby="value-val">
       </label>
     </div>
     <p class="result-count" id="lead-count" aria-live="polite"></p>
@@ -229,8 +229,8 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
   </section>
 
   <section id="chart" aria-labelledby="chart-h">
-    <div class="section-head"><h2 id="chart-h">Pipeline value by stage</h2>
-      <p>Totals of the lead values above — hover or focus a bar for its exact total.</p></div>
+    <div class="section-head"><h2 id="chart-h">Enquiry value by stage</h2>
+      <p>Totals of the project enquiry values above — hover or focus a bar for its exact total.</p></div>
     <div class="card">
       <div class="legend" aria-hidden="true">
         <span><i style="background:var(--cyan)"></i>Open stages</span>
@@ -241,53 +241,88 @@ footer{border-top:1px solid var(--line-soft);margin-top:48px;padding-top:22px;co
     </div>
   </section>
 
+
+  <section id="clients" aria-labelledby="clients-h">
+    <div class="section-head"><h2 id="clients-h">Clients</h2>
+      <p>Developers, industrial clients & housing societies (fictional) — enquiries, quotations and orders link to a client.</p></div>
+    <div class="card"><ul class="bars">
+      <li><span class="name">Shree Ganesh Developers</span><span>Residential developer · Thane</span><span class="num">2 enquiries</span></li>
+      <li><span class="name">BluePeak Infra Projects</span><span>Industrial construction · Bhiwandi</span><span class="num">2 enquiries</span></li>
+      <li><span class="name">MetroNest Realty</span><span>Commercial developer · Mumbai</span><span class="num">1 enquiry</span></li>
+      <li><span class="name">Sahyadri Warehousing</span><span>Warehouse / logistics park · Nashik</span><span class="num">1 enquiry</span></li>
+      <li><span class="name">Sunrise Housing Society</span><span>Redevelopment · Navi Mumbai</span><span class="num">2 enquiries</span></li>
+    </ul></div>
+  </section>
+
+  <section id="orders" aria-labelledby="orders-h">
+    <div class="section-head"><h2 id="orders-h">Quotations & sales orders</h2>
+      <p>Draft = quotation · Confirmed/Fulfilled = sales order · margin vs material cost.</p></div>
+    <div class="attention">
+      <div class="alert-card amber"><span class="alert-icon" aria-hidden="true">QT</span>
+        <div><h3>Quotations ₹50,04,500</h3><p>QT-DEMO-2001 Shree Ganesh Developers ₹29,55,000 · QT-DEMO-2002 BluePeak Infra ₹20,49,500.</p></div></div>
+      <div class="alert-card"><span class="alert-icon" aria-hidden="true">SO</span>
+        <div><h3>Sales orders ₹38,20,000</h3><p>SO-DEMO-1001 Clubhouse civil works ₹31,00,000 confirmed · SO-DEMO-1002 ₹7,20,000 fulfilled.</p></div></div>
+    </div>
+  </section>
+
+  <section id="inventory" aria-labelledby="inventory-h">
+    <div class="section-head"><h2 id="inventory-h">Material inventory — branch / site stock</h2>
+      <p>Cement, steel, RMC, AAC blocks, sand and paint across Thane Site Store, Bhiwandi Yard and Navi Mumbai Depot, with vendor, margin and ageing MIS in the live app.</p></div>
+    <div class="attention">
+      <div class="alert-card amber"><span class="alert-icon" aria-hidden="true">▦</span>
+        <div><h3>Site stock + margins</h3><p>Available = on-hand − reserved. Cement margin 10.5%, TMT steel 6.5%, RMC 9.2% (fictional cost vs selling).</p></div></div>
+      <div class="alert-card"><span class="alert-icon" aria-hidden="true">!</span>
+        <div><h3>Ageing + vendors</h3><p>Stock ageing buckets 0–30d / 31–60d / 61–90d / 90d+ by received date; vendor summary per material supplier.</p></div></div>
+    </div>
+  </section>
+
   <section id="intelligence" aria-labelledby="intel-h">
-    <div class="section-head"><h2 id="intel-h">Pipeline intelligence</h2>
-      <p>Explainable lead scores, next-best-actions and a weighted forecast — computed live by
+    <div class="section-head"><h2 id="intel-h">MIS — forecast & priority</h2>
+      <p>Explainable enquiry scores, next-best-actions and a weighted forecast — computed live by
       <code>GET /api/dashboard/intelligence</code> in the real app (fictional values here).</p></div>
     <div class="attention">
       <div class="alert-card"><span class="alert-icon" aria-hidden="true">96</span>
-        <div><h3>Work first: POS rollout — 12 stores (hot)</h3>
-        <p>Negotiation · ₹4,50,000 · 85%. Next: do the overdue follow-up
-        “Send revised commercial terms” (5d overdue, escalated).</p></div></div>
+        <div><h3>Work first: Tower B RCC + finishing — Thane site (hot)</h3>
+        <p>Negotiation · ₹45,00,000 · 85%. Next: do the overdue site follow-up
+        “Send revised quotation terms — Tower B” (5d overdue, escalated).</p></div></div>
       <div class="alert-card amber"><span class="alert-icon" aria-hidden="true">₹</span>
-        <div><h3>Weighted forecast ₹9,31,500</h3>
-        <p>Open pipeline ₹15,35,000 weighted by win probability. 1 stale lead
+        <div><h3>Weighted forecast ₹93,15,000</h3>
+        <p>Open enquiry pipeline ₹1,53,50,000 weighted by win probability. 1 stale enquiry
         untouched 18 days; at-risk value flagged for re-engagement.</p></div></div>
     </div>
   </section>
 
   <section id="attention" aria-labelledby="attention-h">
-    <div class="section-head"><h2 id="attention-h">Attention</h2><p>What needs a human today.</p></div>
+    <div class="section-head"><h2 id="attention-h">Site follow-ups & low stock</h2><p>What needs a human today.</p></div>
     <div class="attention">
       <div class="alert-card">
         <span class="alert-icon" aria-hidden="true">!</span>
-        <div><h3>Overdue follow-ups</h3>
-        <p>2 overdue follow-ups (fictional) — oldest 5 days, escalated.</p></div>
+        <div><h3>Overdue site follow-ups</h3>
+        <p>2 overdue site follow-ups (fictional) — oldest 5 days, escalated.</p></div>
       </div>
       <div class="alert-card amber">
         <span class="alert-icon" aria-hidden="true">▦</span>
-        <div><h3>Low stock</h3>
-        <p>1 low-stock item: Barcode Scanner (fictional), 5 available vs reorder level 10.</p></div>
+        <div><h3>Low-stock material</h3>
+        <p>1 low-stock row: TMT Steel Fe550 at Thane Site Store, 5 MT available vs reorder level 10 MT — vendor Shree Steel Traders (fictional).</p></div>
       </div>
     </div>
   </section>
 
   <footer>
-    <span>CRM Sales Automation — clean-room portfolio recreation. Fictional data throughout.</span>
+    <span>Construction CRM — converted from the original generic sales CRM recreation. Fictional data throughout.</span>
     <span class="mono">FastAPI · SQLAlchemy · SQLite</span>
   </footer>
 </div>
 
 <script>
 /* ---- Demo data (unchanged from the original standalone demo) ---- */
-const kpis=[["Total leads",8],["Conversion","50%"],["Open pipeline","₹15,35,000"],
-["Won value","₹3,10,000"],["Overdue follow-ups",2],["Low-stock items",1]];
+const kpis=[["Project enquiries",8],["Conversion","50%"],["Open enquiry pipeline","₹1,53,50,000"],
+["Won projects","₹31,00,000"],["Overdue site follow-ups",2],["Low-stock materials",1]];
 const stages=["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost"];
-const leads=[["Membership CRM migration","New","₹95,000"],["Distributor onboarding","Contacted","₹2,00,000"],
-["Brand site + CRM enquiry","Qualified","₹1,20,000"],["Warehouse tracking pilot","Proposal","₹2,80,000"],
-["Franchise sales pipeline","Proposal","₹3,90,000"],["POS rollout — 12 stores","Negotiation","₹4,50,000"],
-["Inventory module renewal","Won","₹3,10,000"],["Legacy billing replacement","Lost","₹1,50,000"]];
+const leads=[["Society redevelopment material supply","New","₹9,50,000"],["Dealer onboarding — building materials","Contacted","₹20,00,000"],
+["Commercial fit-out enquiry — Andheri","Qualified","₹12,00,000"],["Warehouse shed fabrication — Bhiwandi site","Proposal","₹28,00,000"],
+["Township phase-2 material + civil package","Proposal","₹39,00,000"],["Tower B RCC + finishing package — Thane site","Negotiation","₹45,00,000"],
+["Clubhouse civil works package","Won","₹31,00,000"],["Legacy warehouse repair package","Lost","₹15,00,000"]];
 
 const accents=["var(--cyan)","var(--teal)","var(--cyan)","var(--green)","var(--rose)","var(--amber)"];
 const tags=["Pipeline","Rate","Open","Closed","Follow-up","Inventory"];
@@ -313,7 +348,7 @@ function renderKanban(){
   if(sort==="value-desc") visible=visible.slice().sort((a,b)=>valueOf(b[2])-valueOf(a[2]));
   if(sort==="value-asc")  visible=visible.slice().sort((a,b)=>valueOf(a[2])-valueOf(b[2]));
   if(sort==="name")       visible=visible.slice().sort((a,b)=>a[0].localeCompare(b[0]));
-  countEl.textContent="Showing "+visible.length+" of "+leads.length+" leads.";
+  countEl.textContent="Showing "+visible.length+" of "+leads.length+" project enquiries.";
   document.getElementById("kanban").innerHTML=stages.map(s=>{
     const inStage=visible.filter(l=>l[1]===s);
     const total=inStage.reduce((sum,l)=>sum+valueOf(l[2]),0);

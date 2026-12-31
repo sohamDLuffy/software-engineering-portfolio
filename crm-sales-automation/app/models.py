@@ -105,15 +105,21 @@ class FollowUpTask(Base):
     lead:Mapped[Lead|None]=relationship(back_populates="follow_ups")
 
 class Product(Base):
+    """Construction material (originally a generic product)."""
     __tablename__="products"
-    __table_args__=(CheckConstraint("unit_price >= 0",name="ck_product_price_nonneg"),)
+    __table_args__=(CheckConstraint("unit_price >= 0",name="ck_product_price_nonneg"),
+                    CheckConstraint("cost_price >= 0",name="ck_product_cost_nonneg"))
     id:Mapped[int]=mapped_column(primary_key=True)
     sku:Mapped[str]=mapped_column(String(60),unique=True,index=True)
     name:Mapped[str]=mapped_column(String(200),index=True)
     category:Mapped[str|None]=mapped_column(String(120),index=True)
-    unit_price:Mapped[Decimal]=mapped_column(Numeric(14,2),default=Decimal("0"))
+    unit:Mapped[str|None]=mapped_column(String(30))  # bag / MT / m3 / pallet / brass
+    vendor_name:Mapped[str|None]=mapped_column(String(200),index=True)
+    cost_price:Mapped[Decimal]=mapped_column(Numeric(14,2),default=Decimal("0"))
+    unit_price:Mapped[Decimal]=mapped_column(Numeric(14,2),default=Decimal("0"))  # selling
     is_active:Mapped[bool]=mapped_column(default=True)
-    inventory:Mapped["InventoryItem|None"]=relationship(back_populates="product",uselist=False,cascade="all, delete-orphan")
+    # One material can be stocked at several branches/sites (warehouse column).
+    inventory:Mapped[list["InventoryItem"]]=relationship(back_populates="product",cascade="all, delete-orphan")
 
 class InventoryItem(Base):
     __tablename__="inventory_items"
@@ -129,6 +135,7 @@ class InventoryItem(Base):
     quantity_on_hand:Mapped[int]=mapped_column(Integer,default=0)
     quantity_reserved:Mapped[int]=mapped_column(Integer,default=0)
     reorder_level:Mapped[int]=mapped_column(Integer,default=10)
+    received_at:Mapped[datetime|None]=mapped_column(DateTime(timezone=True))  # stock ageing
     updated_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow,onupdate=utcnow)
     product:Mapped[Product]=relationship(back_populates="inventory")
     @property

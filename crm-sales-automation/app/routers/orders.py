@@ -25,6 +25,7 @@ ALLOWED_TRANSITIONS={
 
 def _out(o:SalesOrder)->OrderOut:
     return OrderOut(id=o.id,order_number=o.order_number,customer_id=o.customer_id,
+        customer_name=o.customer.name if o.customer else "",
         lead_id=o.lead_id,owner_id=o.owner_id,status=o.status,total_amount=o.total_amount,
         created_at=o.created_at,lines=[OrderLineOut(id=l.id,product_id=l.product_id,
             quantity=l.quantity,unit_price=l.unit_price,line_total=l.line_total) for l in o.lines])

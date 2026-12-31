@@ -77,7 +77,8 @@ class FollowUpOut(FollowUpIn,ORMModel):
 class ProductIn(BaseModel):
     sku:Annotated[NonEmptyStr,Field(max_length=60)]
     name:Annotated[NonEmptyStr,Field(max_length=200)]
-    category:str|None=None; unit_price:Money=Decimal("0")
+    category:str|None=None; unit:str|None=None; vendor_name:str|None=None
+    cost_price:Money=Decimal("0"); unit_price:Money=Decimal("0")
 class InventoryIn(BaseModel):
     product_id:int; warehouse:NonEmptyStr="Main"
     quantity_on_hand:int=Field(default=0,ge=0)
@@ -92,6 +93,9 @@ class InventoryOut(ORMModel):
     id:int; product_id:int; sku:str=""; product_name:str=""; warehouse:str
     quantity_on_hand:int; quantity_reserved:int; reorder_level:int
     available:int=0; is_low_stock:bool=False
+    unit:str|None=None; vendor_name:str|None=None
+    cost_price:Decimal=Decimal("0"); unit_price:Decimal=Decimal("0")
+    margin_pct:float|None=None; received_at:datetime|None=None; age_days:int|None=None
 class StockAdjustIn(BaseModel):
     delta:int  # + receive / - issue; result may not go below reserved or 0
 
@@ -111,7 +115,8 @@ class OrderIn(BaseModel):
 class OrderLineOut(ORMModel):
     id:int; product_id:int; quantity:int; unit_price:Decimal; line_total:Decimal=Decimal("0")
 class OrderOut(ORMModel):
-    id:int; order_number:str; customer_id:int; lead_id:int|None=None; owner_id:int|None=None
+    id:int; order_number:str; customer_id:int; customer_name:str=""
+    lead_id:int|None=None; owner_id:int|None=None
     status:OrderStatus; total_amount:Decimal; created_at:datetime; lines:list[OrderLineOut]=[]
 class OrderStatusIn(BaseModel): status:OrderStatus
 

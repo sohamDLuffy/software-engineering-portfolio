@@ -89,3 +89,19 @@ FROM leads GROUP BY source ORDER BY conversion_pct DESC;
 -- 10) Recent audit trail (who changed what; ix_audit_created).
 SELECT created_at, actor, role, action, entity_type, entity_id, details
 FROM audit_logs ORDER BY created_at DESC LIMIT 20;
+
+-- 11. Construction: material stock by branch/site with margin + ageing
+SELECT i.warehouse AS site, p.sku, p.name AS material, p.vendor_name,
+       i.quantity_on_hand - i.quantity_reserved AS available,
+       ROUND(100.0*(p.unit_price-p.cost_price)/NULLIF(p.unit_price,0),1) AS margin_pct,
+       CAST(julianday('now')-julianday(i.received_at) AS INTEGER) AS age_days
+FROM inventory_items i JOIN products p ON p.id=i.product_id
+ORDER BY i.warehouse, p.sku;
+
+-- 12. Construction: quotations (Draft) vs sales orders with margin
+SELECT o.order_number, c.name AS client, o.status, o.total_amount,
+       o.total_amount - COALESCE(SUM(l.quantity*p.cost_price),0) AS margin_amount
+FROM sales_orders o JOIN customers c ON c.id=o.customer_id
+LEFT JOIN order_lines l ON l.order_id=o.id
+LEFT JOIN products p ON p.id=l.product_id
+GROUP BY o.id ORDER BY o.created_at DESC;

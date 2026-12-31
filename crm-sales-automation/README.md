@@ -2,11 +2,11 @@
 
 **SOHAM DHURI · SOFTWARE ENGINEERING PORTFOLIO**
 
-# CRM Sales Automation System
+# Construction CRM — Projects, Clients, Material Inventory & Sales
 
-### Lead tracking, follow-ups and sales pipelines — automated, SQL-first
+### Project enquiries, clients, quotations, site stock, vendors and MIS — automated, SQL-first
 
-![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-55-0E9F6E?style=flat-square&labelColor=1E293B)
+![Python](https://img.shields.io/badge/Python-0B1220?style=flat-square&logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0B1220?style=flat-square&logo=fastapi&logoColor=white) ![SQL](https://img.shields.io/badge/SQL-0B1220?style=flat-square) ![tests: 46](https://img.shields.io/badge/tests-57-0E9F6E?style=flat-square&labelColor=1E293B)
 
 [← Portfolio](../) · [Demo dashboard](demo/dashboard.html) · [LinkedIn](https://www.linkedin.com/in/soham-dhuri-79920936b)
 
@@ -14,12 +14,21 @@
 
 ---
 
-A full-stack CRM that automates **lead tracking, customer follow-ups and sales
-data pipelines** — pipeline kanban with validated stage transitions, overdue
-follow-up escalation, inventory / low-stock tracking, sales orders, a SQL-driven
-dashboard (KPIs, conversion funnel, top customers, monthly sales), CSV
-import/export, search/filter/pagination/sorting, an audit log, and role-based
-access (Admin / Manager / SalesRep).
+A full-stack **construction-company CRM**: prominent **clients** module
+(developers, industrial clients, housing societies), **project/site enquiries**
+pipeline kanban with validated stage transitions, **quotations** (Draft orders)
+and **sales orders**, **material inventory by branch/site** (cement, steel,
+RMC, AAC blocks, sand, paint) with **vendors, cost-vs-selling margins, stock
+ageing and low-stock alerts**, site follow-up escalation, and a SQL-driven
+**MIS dashboard** (KPIs, weighted forecast, funnel, top clients, monthly sales,
+inventory-sales margins/ageing), CSV import/export, search/filter/pagination/
+sorting, an audit log, and role-based access (Admin / Manager / SalesRep).
+
+> **Conversion note.** This demo was converted from the **original generic
+> sales CRM** recreation (leads / customers / products / warehouses) to
+> construction language — enquiries / clients / materials / branch-site stock —
+> keeping the same tested pipeline, stock-reservation and MIS logic. The
+> original generic project remains the resume source described below.
 
 > **Honesty note — clean-room recreation.** The original project on Soham
 > Dhuri's resume was built in **C# with SQL Server (May 2025)**. The original
