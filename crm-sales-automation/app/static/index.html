@@ -4,21 +4,17 @@
 <link rel="stylesheet" href="/static/styles.css"></head><body>
 <a class="skip" href="#main">Skip to dashboard</a>
 
-<!-- Demo login gate: Admin vs Sales/Manager (fictional accounts) -->
 <section id="login-screen" class="login-screen" aria-labelledby="login-h">
   <form id="login-form" class="login-card" novalidate>
+    <div class="login-logo" aria-hidden="true">C</div>
     <h1 id="login-h">Construction CRM</h1>
-    <p class="sub">Clients · project enquiries · quotations · material inventory · MIS<br>
-    Fictional demo data — sign in with a demo login from the showcase pack.</p>
     <label>Email <input id="login-email" type="email" autocomplete="username"
       required placeholder="you@demo.example"></label>
     <label>Password <input id="login-password" type="password"
       autocomplete="current-password" required placeholder="••••••••"></label>
     <p id="login-error" class="error" role="alert" hidden></p>
     <button type="submit" class="primary" id="login-submit">Sign in</button>
-    <p class="hint">Two demo roles: <strong>Admin</strong> (full access incl. deletes,
-    prices, audit) and <strong>Sales/Manager</strong> (add/edit day-to-day records,
-    no deletes or price changes).</p>
+    <p class="login-hint">Demo login</p>
   </form>
 </section>
 
