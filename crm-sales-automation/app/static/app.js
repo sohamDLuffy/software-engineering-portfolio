@@ -5,7 +5,7 @@ const STAGES=["New","Contacted","Qualified","Proposal","Negotiation","Won","Lost
 const SOURCES=["Web","Referral","Campaign","WalkIn","Other"];
 let page=1,pages=1;const pageSize=10;
 let session=null;           // {access_token,email,name,role,role_label,permissions}
-let cache={clients:[],leads:[],orders:[],inventory:[],products:[],followups:[]};
+let cache={clients:[],contacts:[],vendors:[],leads:[],orders:[],inventory:[],products:[],followups:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:0});
@@ -31,13 +31,33 @@ const actions=(kind,id,extra="")=>`<span class="row-actions">
   ${can("delete")?`<button type="button" class="danger" data-delete="${kind}" data-id="${id}">Delete</button>`:""}
   </span>`;
 
+function route(){
+ const path=location.pathname.replace(/^\/crm\/?/,"");
+ const page=path||"overview";
+ const pageMap={overview:["dashboard"],clients:["clients-section","vendors-section","contacts-section"],enquiries:["pipeline","leads-section"],
+                orders:["orders-section"],inventory:["inventory-section"],mis:["intelligence"],
+                followups:["reminders"]};
+ const moduleTitles={overview:"Overview",clients:"Clients + Vendors",enquiries:"Enquiries",
+                     orders:"Orders",inventory:"Inventory",mis:"MIS / Forecast",followups:"Site Follow-ups"};
+ const targets=new Set(pageMap[page]||["dashboard"]);
+ document.querySelectorAll(".crm-page").forEach(s=>s.classList.toggle("active",targets.has(s.dataset.page)));
+ document.querySelectorAll(".module-dashboard").forEach(h=>h.classList.toggle("active",h.dataset.module===page));
+ document.querySelectorAll(".sidebar a").forEach(a=>a.classList.toggle("active",a.pathname===`/crm/${page}`));
+ $("module-title").textContent=moduleTitles[page]||"Overview";
+ document.title=`${moduleTitles[page]||"Overview"} — Construction CRM`;
+}
+window.addEventListener("hashchange",route);
+
 /* ---------------- login ---------------- */
 function showApp(){
   document.title="Dashboard";
   $("login-screen").hidden=true;$("app").hidden=false;
   $("user-name").textContent=`${session.name} (${session.email})`;
   $("user-role").textContent=session.role_label;
+  $("csv-import-button").hidden=!can("import");
+  $("audit-toggle").hidden=!can("audit");
   load();
+  route();
 }
 function logout(msg){
   document.title="Login";
@@ -144,33 +164,66 @@ function renderDashboard(k,intel,mis){
     <a href="#intelligence">Full MIS / forecast →</a></article>`;
 }
 
+const TRANSITIONS={
+ "New":["Contacted","Lost"],"Contacted":["New","Qualified","Lost"],
+ "Qualified":["Contacted","Proposal","Lost"],"Proposal":["Qualified","Negotiation","Lost"],
+ "Negotiation":["Proposal","Won","Lost"],"Won":[],"Lost":[]};
+const allowedTransitions=stage=>TRANSITIONS[stage]||[];
+
 function renderKanban(leads){$("kanban").innerHTML=STAGES.map(s=>{
  const rows=leads.filter(l=>l.stage===s);
  return `<div class="col"><h3>${s} <span class="badge">${rows.length}</span></h3>${
-  rows.map(l=>`<div class="lead">${esc(l.title)}<br><span class="muted">${fmt(l.estimated_value)} · ${l.probability}%</span></div>`).join("")
+  rows.map(l=>`<div class="lead">${esc(l.title)}<br><span class="muted">${fmt(l.estimated_value)} · ${l.probability}%</span>
+    ${allowedTransitions(l.stage).length?`<button type="button" data-transition="${l.id}" class="transition-btn">Move stage</button>`:""}</div>`).join("")
   ||`<p class="empty">No enquiries</p>`}</div>`}).join("")}
 
 function renderLeads(items,total){pages=Math.max(1,Math.ceil(total/pageSize));
  $("leads").innerHTML=items.length?items.map(l=>
   `<tr><td>${esc(l.title)}</td><td><span class="badge">${esc(l.stage)}</span></td>
    <td>${fmt(l.estimated_value)}</td><td>${l.probability}%</td><td>${esc(l.source)}</td>
-   <td>${actions("lead",l.id)}</td></tr>`).join("")
+   <td>${actions("lead",l.id,allowedTransitions(l.stage).length
+     ?`<button type="button" data-transition="${l.id}">Move stage</button>`:"")}</td></tr>`).join("")
   :`<tr><td colspan="6" class="empty">No enquiries match — clear search/filter or add one.</td></tr>`;
  $("pageinfo").textContent=`Page ${page} of ${pages} · ${total} enquiries`;
  $("prev").disabled=page<=1;$("next").disabled=page>=pages}
 
 async function loadLeads(){const q=$("q").value,st=$("stage").value;
- const d=await getJSON(`/api/leads?page=${page}&page_size=${pageSize}&q=${encodeURIComponent(q)}${st?"&stage="+encodeURIComponent(st):""}`);
+ const sort=$("lead-sort").value,desc=sort==="title"?"false":"true";
+ const d=await getJSON(`/api/leads?page=${page}&page_size=${pageSize}&q=${encodeURIComponent(q)}${st?"&stage="+encodeURIComponent(st):""}&sort=${sort}&desc=${desc}`);
  renderLeads(d.items,d.total);
  const all=await getJSON("/api/leads?page_size=100");cache.leads=all.items;renderKanban(all.items)}
 
 function renderClients(){const rows=cache.clients;
  $("clients").innerHTML=rows.length?
   `<div class="table-wrap"><table><thead><tr><th>Client</th><th>Type</th><th>City / site region</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead><tbody>${
-   rows.map(c=>`<tr><td><strong>${esc(c.name)}</strong></td><td>${esc(c.industry||"")}</td>
+   rows.map(c=>`<tr><td><strong>${esc(c.name)}</strong>
+    <button type="button" data-invoice-client="${c.id}" class="invoice-btn">Invoice</button></td><td>${esc(c.industry||"")}</td>
     <td>${esc(c.city||"")}</td><td>${esc(c.email||"")}</td><td>${esc(c.phone||"")}</td>
     <td>${actions("client",c.id)}</td></tr>`).join("")}</tbody></table></div>`
   :`<p class="empty">No clients yet — use “Add client”.</p>`}
+
+function renderVendors(){const rows=cache.vendors;
+ $("vendors").innerHTML=rows.length?
+  `<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Category</th><th>Contact</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead><tbody>${
+   rows.map(v=>`<tr><td><strong>${esc(v.name)}</strong></td><td>${esc(v.category||"")}</td>
+    <td>${esc(v.contact_name||"")}</td><td>${esc(v.email||"")}</td><td>${esc(v.phone||"")}</td>
+    <td>${actions("vendor",v.id)}</td></tr>`).join("")}</tbody></table></div>`
+  :`<p class="empty">No vendors yet — use “Add vendor”.</p>`}
+
+function renderContacts(){const rows=cache.contacts;
+ const clientName=id=>cache.clients.find(c=>c.id===id)?.name||"—";
+ $("contacts").innerHTML=rows.length?
+  `<div class="table-wrap"><table><thead><tr><th>Client</th><th>Contact</th><th>Title</th><th>Email</th><th>Phone</th><th>Primary</th><th>Actions</th></tr></thead><tbody>${
+   rows.map(c=>`<tr><td>${esc(clientName(c.customer_id))}</td><td><strong>${esc(c.name)}</strong></td>
+    <td>${esc(c.title||"")}</td><td>${esc(c.email||"")}</td><td>${esc(c.phone||"")}</td>
+    <td>${c.is_primary?"Yes":"No"}</td><td>${actions("contact",c.id)}</td></tr>`).join("")}</tbody></table></div>`
+  :`<p class="empty">No contacts yet — use “Add contact”.</p>`}
+
+function renderAudit(rows){$("audit-log").innerHTML=rows.length?
+ `<div class="table-wrap"><table><thead><tr><th>When</th><th>Actor</th><th>Role</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>${
+  rows.map(a=>`<tr><td>${esc(new Date(a.created_at).toLocaleString())}</td><td>${esc(a.actor)}</td><td>${esc(a.role)}</td>
+   <td>${esc(a.action)}</td><td>${esc(a.entity_type)}${a.entity_id?` #${a.entity_id}`:""}</td><td>${esc(a.details||"")}</td></tr>`).join("")}</tbody></table></div>`
+ :`<p class="empty">No audit records.</p>`}
 
 function renderOrders(){const rows=cache.orders;
  const table=(title,list)=>`<h3>${title}</h3>`+(list.length?
@@ -194,7 +247,7 @@ function renderInventory(){const rows=cache.inventory;
     <td>${i.quantity_on_hand}</td><td>${i.quantity_reserved}</td><td>${i.available} ${esc(i.unit||"")}</td>
     <td>${i.reorder_level}</td><td>${i.margin_pct==null?"—":i.margin_pct+"%"}</td>
     <td class="${i.is_low_stock?"low":"ok"}">${i.is_low_stock?"⚠ Low stock":"✓ In stock"}</td>
-    <td>${actions("inventory",i.id)}</td></tr>`).join("")}</tbody></table></div>`
+    <td>${actions("inventory",i.id,can("delete")?`<button type="button" class="danger" data-delete-product="${i.product_id}">Delete material</button>`:"")}</td></tr>`).join("")}</tbody></table></div>`
   :`<p class="empty">No material stock yet — use “Add inventory item”.</p>`}
 
 function renderFollowups(){const rows=cache.followups;
@@ -210,9 +263,14 @@ function renderFollowups(){const rows=cache.followups;
 
 async function load(){
  try{
+  $("csv-import-button").hidden=!can("import");
+  $("audit-toggle").hidden=!can("audit");
   const kpis=await getJSON("/api/dashboard/kpis");renderKpis(kpis);
   const intel=await getJSON("/api/dashboard/intelligence");renderIntelligence(intel);
   cache.clients=(await getJSON("/api/customers?page_size=100")).items;renderClients();
+  cache.contacts=(await Promise.all(cache.clients.map(c=>getJSON(`/api/customers/${c.id}/contacts`)))).flat();
+  renderContacts();
+  cache.vendors=await getJSON("/api/vendors");renderVendors();
   await loadLeads();
   cache.orders=(await getJSON("/api/orders?page_size=100")).items;renderOrders();
   cache.inventory=(await getJSON("/api/inventory?page_size=100")).items;renderInventory();
@@ -252,7 +310,7 @@ function openModal(title,fields,onSave,extraHTML=""){
  modalSave=onSave;
  const first=$("modal-fields").querySelector("input,select,textarea");if(first)first.focus();
 }
-function closeModal(){$("modal-backdrop").hidden=true;modalSave=null}
+function closeModal(){$("modal-backdrop").hidden=true;modalSave=null;$("modal-save").textContent="Save"}
 $("modal-close").onclick=closeModal;$("modal-cancel").onclick=closeModal;
 $("modal-backdrop").addEventListener("click",e=>{if(e.target.id==="modal-backdrop")closeModal()});
 function formValues(){const out={};
@@ -297,6 +355,119 @@ function clientForm(c=null){
             {method:c?"PATCH":"POST",body:JSON.stringify(body)});
   setStatus(c?"Client updated.":"Client added.")});
 }
+function vendorForm(v=null){
+ const fields=[
+  {name:"name",label:"Vendor name",required:true,value:v?.name},
+  {name:"category",label:"Category",value:v?.category},
+  {name:"contact_name",label:"Contact name",value:v?.contact_name},
+  {name:"email",label:"Email",type:"email",value:v?.email},
+  {name:"phone",label:"Phone",value:v?.phone}];
+ openModal(v?"Edit vendor":"Add vendor",fields,async x=>{
+  const e=validate(fields,x);if(e)throw new Error(e);
+  const body={name:x.name,category:opt(x.category),contact_name:opt(x.contact_name),
+    email:opt(x.email),phone:opt(x.phone)};
+  await api(v?`/api/vendors/${v.id}`:"/api/vendors",
+    {method:v?"PATCH":"POST",body:JSON.stringify(body)});
+  setStatus(v?"Vendor updated.":"Vendor added.")});
+}
+function contactForm(c=null){
+ const fields=[
+  {name:"customer_id",label:"Client",type:"select",required:true,
+   options:cache.clients.map(x=>({value:x.id,label:x.name})),
+   value:c?.customer_id??cache.clients[0]?.id},
+  {name:"name",label:"Contact name",required:true,value:c?.name},
+  {name:"title",label:"Job title",value:c?.title},
+  {name:"email",label:"Email",type:"email",value:c?.email},
+  {name:"phone",label:"Phone",value:c?.phone},
+  {name:"is_primary",label:"Primary contact",type:"select",value:c?.is_primary?"true":"false",
+   options:[{value:"false",label:"No"},{value:"true",label:"Yes"}]}];
+ openModal(c?"Edit contact":"Add contact",fields,async x=>{
+  const e=validate(fields,x);if(e)throw new Error(e);
+  const body={customer_id:num(x.customer_id),name:x.name,title:opt(x.title),
+    email:opt(x.email),phone:opt(x.phone),is_primary:x.is_primary==="true"};
+  await api(c?`/api/customers/contacts/${c.id}`:"/api/customers/contacts",
+    {method:c?"PATCH":"POST",body:JSON.stringify(body)});
+  setStatus(c?"Contact updated.":"Contact added.")});
+}
+function invoiceOrderOptions(clientId){
+ return cache.orders.filter(o=>o.customer_id===Number(clientId)).map(o=>({
+  value:o.id,label:`${o.order_number} · ${o.status} · ${fmt(o.total_amount)}`}));
+}
+async function loadInvoiceOrders(clientId){
+  if(!clientId)return;
+  const d=await getJSON(`/api/orders?customer_id=${clientId}&page_size=100`);
+  const ids=new Set(cache.orders.map(o=>o.id));
+  cache.orders=[...cache.orders,...d.items.filter(o=>!ids.has(o.id))];
+}
+function getInvoiceData(v){
+ const client=cache.clients.find(c=>c.id===Number(v.client_id));
+ const order=cache.orders.find(o=>o.id===Number(v.order_id));
+ if(!client||!order)throw new Error("Select a client and their quotation/order.");
+ const amount=v.amount_override===""?Number(order.total_amount):Number(v.amount_override);
+ if(!Number.isFinite(amount)||amount<0)throw new Error("Amount override must be zero or greater.");
+ const date=new Date();
+ return {client,order,amount,date,
+  number:`INV-${date.toISOString().slice(0,10).replace(/-/g,"")}-${order.id}`,
+  dateLabel:date.toLocaleDateString("en-IN")};
+}
+function invoiceText(d){
+ return `Invoice ${d.number}\nDate: ${d.dateLabel}\nClient: ${d.client.name}\nOrder/Quotation: ${d.order.order_number} (${d.order.status})\nAmount: INR ${d.amount.toLocaleString("en-IN",{maximumFractionDigits:2})}`;
+}
+function generateInvoicePDF(v){
+ const d=getInvoiceData(v);
+ if(!window.jspdf?.jsPDF)throw new Error("jsPDF CDN did not load. Check your internet connection.");
+ const doc=new window.jspdf.jsPDF();
+ doc.setFontSize(22);doc.text("INVOICE",20,25);
+ doc.setFontSize(11);
+ doc.text(`Invoice number: ${d.number}`,20,40);
+ doc.text(`Date: ${d.dateLabel}`,20,48);
+ doc.text(`Client: ${d.client.name}`,20,58);
+ doc.text(`Order/Quotation: ${d.order.order_number} (${d.order.status})`,20,68);
+ doc.text(`Amount: INR ${d.amount.toLocaleString("en-IN",{maximumFractionDigits:2})}`,20,78);
+ doc.text(`Email: ${d.client.email||"—"}`,20,88);
+ doc.text(`Phone: ${d.client.phone||"—"}`,20,96);
+ doc.save(`${d.number}.pdf`);
+ setStatus(`Invoice ${d.number} downloaded.`);
+}
+function invoiceHandoff(kind){
+ const d=getInvoiceData(formValues());
+ const subject=`Invoice ${d.number} — ${d.client.name}`;
+ const text=invoiceText(d);
+ if(kind==="email"){
+  const recipient=d.client.email||"";
+  window.location.href=`mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+ }else{
+  const digits=(d.client.phone||"").replace(/\D/g,"");
+  const url=digits?`https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+    :`https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url,"_blank","noopener");
+ }
+ setStatus(`${kind==="email"?"Email":"WhatsApp"} handoff opened — complete/send in the opened app.`);
+}
+async function openInvoice(clientId=null){
+ const initial=clientId||cache.clients[0]?.id||"";
+ await loadInvoiceOrders(initial);
+ const fields=[
+  {name:"client_id",label:"Client",type:"select",required:true,
+   options:cache.clients.map(c=>({value:c.id,label:c.name})),value:initial},
+  {name:"order_id",label:"Quotation / order",type:"select",required:true,
+   options:invoiceOrderOptions(initial),value:""},
+  {name:"amount_override",label:"Amount override (blank = order value)",
+   type:"number",min:0,step:"any",value:""}];
+ openModal("Generate invoice",fields,v=>generateInvoicePDF(v),
+  `<div class="wide"><p class="hint">Email / WhatsApp buttons open draft/handoff only; automated sending requires SMTP/WhatsApp credentials.</p>
+   <div class="modal-actions"><button type="button" data-invoice-email>Email draft (mailto)</button>
+   <button type="button" data-invoice-whatsapp>WhatsApp draft (wa.me)</button></div></div>`);
+ $("modal-save").textContent="Download PDF";
+ const clientSelect=$("modal-fields").querySelector('[name="client_id"]');
+ const orderSelect=$("modal-fields").querySelector('[name="order_id"]');
+ clientSelect.addEventListener("change",async()=>{
+  try{await loadInvoiceOrders(clientSelect.value)}
+  catch(e){alert(e.message);return}
+  const options=invoiceOrderOptions(clientSelect.value);
+  orderSelect.innerHTML=options.map(o=>`<option value="${o.value}">${esc(o.label)}</option>`).join("");
+ });
+}
 function leadForm(l=null){
  const fields=[
   {name:"title",label:"Project / site enquiry",required:true,value:l?.title},
@@ -316,6 +487,21 @@ function leadForm(l=null){
   await api(l?`/api/leads/${l.id}`:"/api/leads",
             {method:l?"PATCH":"POST",body:JSON.stringify(body)});
   setStatus(l?"Enquiry updated.":"Enquiry added.")});
+}
+async function transitionForm(id){
+ let l=cache.leads.find(x=>x.id===id);
+ if(!l)l=await getJSON(`/api/leads/${id}`);
+ const options=allowedTransitions(l.stage).map(s=>({value:s,label:s}));
+ const fields=[
+  {name:"to_stage",label:"Target stage",type:"select",required:true,
+   options,value:options[0]?.value},
+  {name:"lost_reason",label:"Lost reason (required for Lost)",type:"textarea",value:l.lost_reason||""}];
+ openModal(`Move enquiry — ${l.title}`,fields,async v=>{
+  const e=validate(fields,v);if(e)throw new Error(e);
+  if(v.to_stage==="Lost"&&!v.lost_reason.trim())throw new Error("Lost reason is required when moving to Lost.");
+  await api(`/api/leads/${id}/transition`,{method:"POST",
+    body:JSON.stringify({to_stage:v.to_stage,lost_reason:opt(v.lost_reason)})});
+  setStatus(`Enquiry moved to ${v.to_stage}.`)});
 }
 function followupForm(t=null){
  const due=t?new Date(t.due_at).toISOString().slice(0,16):"";
@@ -430,18 +616,31 @@ function lineRow(l,i){
 function bindLineRemove(){document.querySelectorAll(".remove-line").forEach(b=>
   b.onclick=()=>{if(document.querySelectorAll(".order-line").length>1)b.closest(".order-line").remove()})}
 
-const FORMS={client:()=>clientForm(),lead:()=>leadForm(),followup:()=>followupForm(),
-             inventory:()=>inventoryForm(),order:()=>orderForm()};
+const FORMS={client:()=>clientForm(),vendor:()=>vendorForm(),contact:()=>contactForm(),
+  lead:()=>leadForm(),followup:()=>followupForm(),inventory:()=>inventoryForm(),
+  order:()=>orderForm()};
 const EDIT={client:id=>clientForm(cache.clients.find(x=>x.id===id)),
+  vendor:id=>vendorForm(cache.vendors.find(x=>x.id===id)),
+  contact:id=>contactForm(cache.contacts.find(x=>x.id===id)),
   lead:id=>leadForm(cache.leads.find(x=>x.id===id)),
   followup:id=>followupForm(cache.followups.find(x=>x.id===id)),
   inventory:id=>inventoryForm(cache.inventory.find(x=>x.id===id)),
   order:id=>orderForm(cache.orders.find(x=>x.id===id))};
 const DELETE_PATH={client:id=>`/api/customers/${id}`,lead:id=>`/api/leads/${id}`,
+  vendor:id=>`/api/vendors/${id}`,contact:id=>`/api/customers/contacts/${id}`,
   followup:id=>`/api/follow-ups/${id}`,inventory:id=>`/api/inventory/${id}`,
   order:id=>`/api/orders/${id}`};
 document.addEventListener("click",async ev=>{
  const add=ev.target.closest("[data-add]");if(add){FORMS[add.dataset.add]();return}
+ const invoice=ev.target.closest("[data-invoice-client]");
+ if(invoice){openInvoice(Number(invoice.dataset.invoiceClient)).catch(e=>alert(e.message));return}
+ const emailInvoice=ev.target.closest("[data-invoice-email]");
+ if(emailInvoice){try{invoiceHandoff("email")}catch(e){alert(e.message)}return}
+ const whatsappInvoice=ev.target.closest("[data-invoice-whatsapp]");
+ if(whatsappInvoice){try{invoiceHandoff("whatsapp")}catch(e){alert(e.message)}return}
+ const transition=ev.target.closest("[data-transition]");
+ if(transition){try{await transitionForm(Number(transition.dataset.transition))}
+   catch(e){alert(e.message)}return}
  const edit=ev.target.closest("[data-edit]");
  if(edit){EDIT[edit.dataset.edit](Number(edit.dataset.id));return}
  const del=ev.target.closest("[data-delete]");
@@ -449,6 +648,12 @@ document.addEventListener("click",async ev=>{
    if(!confirm(`Delete this ${kind}? This cannot be undone.`))return;
    try{await api(DELETE_PATH[kind](id),{method:"DELETE"});
      setStatus(`${kind} deleted.`);await load()}
+   catch(e){alert(e.message)}return}
+ const delProduct=ev.target.closest("[data-delete-product]");
+ if(delProduct){
+   if(!confirm("Delete this material? This cannot be undone."))return;
+   try{await api(`/api/inventory/products/${delProduct.dataset.deleteProduct}`,{method:"DELETE"});
+     setStatus("Material deleted.");await load()}
    catch(e){alert(e.message)}return}
  const st=ev.target.closest("[data-status]");
  if(st){try{await api(`/api/orders/${st.dataset.id}/status`,
@@ -461,12 +666,55 @@ document.addEventListener("click",async ev=>{
    catch(e){alert(e.message)}}
 });
 
+async function exportCsv(){
+ try{
+  const r=await fetch("/api/leads/export.csv",{headers:
+    session?{Authorization:"Bearer "+session.access_token}:{}})
+  if(r.status===401&&session){logout("Session expired — sign in again.");return}
+  if(!r.ok)throw new Error("CSV export failed: HTTP "+r.status);
+  const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="leads-export.csv";document.body.appendChild(a);a.click();
+  a.remove();URL.revokeObjectURL(url);setStatus("CSV export downloaded.")
+ }catch(e){alert(e.message)}
+}
+async function importCsv(file){
+ try{
+  const text=await file.text();
+  const r=await fetch("/api/leads/import",{method:"POST",
+    headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"text/csv"},
+    body:text});
+  if(r.status===401&&session){logout("Session expired — sign in again.");return}
+  let data;try{data=await r.json()}catch(e){data=null}
+  if(!r.ok)throw new Error(data?.detail||"CSV import failed: HTTP "+r.status);
+  setStatus(`CSV imported: ${data.imported} row(s); ${data.errors.length} error(s).`);
+  if(data.errors.length)alert(data.errors.join("\n"));
+  await load()
+ }catch(e){alert(e.message)}
+}
+
 /* ---------------- boot ---------------- */
 const sel=$("stage");STAGES.forEach(s=>sel.insertAdjacentHTML("beforeend",`<option>${s}</option>`));
+const sortSel=$("lead-sort");
+sortSel.insertAdjacentHTML("beforeend",
+ `<option value="created_at">Newest created</option><option value="estimated_value">Highest value</option><option value="title">Title A–Z</option>`);
 let debounce;$("q").addEventListener("input",()=>{clearTimeout(debounce);
  debounce=setTimeout(()=>{page=1;loadLeads().catch(e=>setStatus(e.message))},250)});
 $("stage").addEventListener("change",()=>{page=1;loadLeads().catch(e=>setStatus(e.message))});
+sortSel.addEventListener("change",()=>{page=1;loadLeads().catch(e=>setStatus(e.message))});
 $("prev").onclick=()=>{if(page>1){page--;loadLeads()}};
 $("next").onclick=()=>{if(page<pages){page++;loadLeads()}};
+$("csv-export").onclick=exportCsv;
+$("csv-import-button").onclick=()=>$("csv-import").click();
+$("csv-import").onchange=async ev=>{
+ const file=ev.target.files?.[0];if(file){await importCsv(file);ev.target.value=""}
+};
+$("audit-toggle").onclick=async()=>{
+ const section=$("audit-section");
+ section.hidden=!section.hidden;
+ if(!section.hidden){
+  try{renderAudit(await getJSON("/api/dashboard/audit-log?limit=50"))}
+  catch(e){$("audit-log").innerHTML=`<p class="error">${esc(e.message)}</p>`}
+ }
+};
 try{const saved=JSON.parse(localStorage.getItem("crm-session")||"null");
  if(saved&&saved.access_token){session=saved;showApp()}}catch(e){localStorage.removeItem("crm-session")}

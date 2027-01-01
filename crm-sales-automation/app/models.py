@@ -50,6 +50,16 @@ class Customer(Base):
     leads:Mapped[list["Lead"]]=relationship(back_populates="customer")
     orders:Mapped[list["SalesOrder"]]=relationship(back_populates="customer")
 
+class Vendor(Base):
+    __tablename__="vendors"
+    id:Mapped[int]=mapped_column(primary_key=True)
+    name:Mapped[str]=mapped_column(String(200),unique=True,index=True)
+    category:Mapped[str|None]=mapped_column(String(120))
+    contact_name:Mapped[str|None]=mapped_column(String(160))
+    email:Mapped[str|None]=mapped_column(String(255))
+    phone:Mapped[str|None]=mapped_column(String(40))
+    created_at:Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow)
+
 class Contact(Base):
     __tablename__="contacts"
     id:Mapped[int]=mapped_column(primary_key=True)

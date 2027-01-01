@@ -45,6 +45,16 @@ class CustomerIn(BaseModel):
     city:str|None=None; email:EmailOpt=None; phone:str|None=None; owner_id:int|None=None
 class CustomerOut(CustomerIn,ORMModel):
     id:int; created_at:datetime
+class VendorIn(BaseModel):
+    name:Annotated[NonEmptyStr,Field(max_length=200)]
+    category:str|None=None; contact_name:str|None=None
+    email:EmailOpt=None; phone:str|None=None
+class VendorOut(VendorIn,ORMModel):
+    id:int; created_at:datetime
+class VendorUpdate(BaseModel):
+    name:Annotated[NonEmptyStr,Field(max_length=200)]|None=None
+    category:str|None=None; contact_name:str|None=None
+    email:EmailOpt=None; phone:str|None=None
 class ContactIn(BaseModel):
     customer_id:int; name:Annotated[NonEmptyStr,Field(max_length=160)]
     email:str|None=None; phone:str|None=None
@@ -60,6 +70,7 @@ class CustomerUpdate(BaseModel):
         if v is None: raise ValueError("name may not be null; omit it to leave unchanged")
         return v
 class ContactUpdate(BaseModel):
+    customer_id:int|None=None
     name:Annotated[NonEmptyStr,Field(max_length=160)]|None=None
     email:EmailOpt=None; phone:str|None=None; title:str|None=None
     is_primary:bool|None=None

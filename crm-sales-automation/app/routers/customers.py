@@ -64,7 +64,10 @@ def update_contact(contact_id:int,payload:ContactUpdate,db:Session=Depends(get_d
                    actor:Actor=Depends(any_role)):
     contact=db.get(Contact,contact_id)
     if not contact: raise HTTPException(404,"Contact not found")
-    for k,v in payload.model_dump(exclude_unset=True).items():
+    updates=payload.model_dump(exclude_unset=True)
+    if updates.get("customer_id") is not None and not db.get(Customer,updates["customer_id"]):
+        raise HTTPException(404,"Customer not found")
+    for k,v in updates.items():
         if v is not None: setattr(contact,k,v)
     log_audit(db,actor,"update","contact",contact.id,contact.name)
     db.commit(); db.refresh(contact); return contact

@@ -19,22 +19,50 @@
 
 <div id="app" hidden>
 <header>
-  <div><h1>Dashboard</h1>
+  <div><h1 id="module-title">Overview</h1>
   <p class="sub">Clients · enquiries · quotations · orders · inventory · follow-ups · forecast — fictional demo data · <a href="/docs">API docs</a></p></div>
   <div class="user-chip">
     <span id="user-name"></span> <span id="user-role" class="badge"></span>
     <button id="logout" type="button">Sign out</button>
   </div>
-  <nav aria-label="Dashboard sections">
-    <a href="#dashboard">Dashboard</a><a href="#clients-section">Clients</a><a href="#intelligence">MIS / Forecast</a>
-    <a href="#pipeline">Enquiry Pipeline</a><a href="#leads-section">Enquiries</a>
-    <a href="#orders-section">Quotations & Orders</a>
-    <a href="#inventory-section">Material Stock</a><a href="#reminders">Site Follow-ups</a>
-  </nav>
 </header>
+<aside class="sidebar" aria-label="CRM modules">
+  <a href="/crm/overview">Overview</a><a href="/crm/clients">Clients + Vendors</a>
+  <a href="/crm/enquiries">Enquiries</a><a href="/crm/orders">Orders</a>
+  <a href="/crm/inventory">Inventory</a><a href="/crm/mis">MIS / Forecast</a>
+  <a href="/crm/followups">Follow-ups</a>
+</aside>
 <main id="main">
 <p id="status" class="status" role="status" aria-live="polite">Loading dashboard…</p>
-<section id="dashboard" aria-label="Dashboard">
+<section class="module-dashboard active" data-module="overview">
+  <p class="eyebrow">CRM overview</p><h2>Dashboard</h2>
+  <p>All CRM activity compiled into one executive overview.</p>
+</section>
+<section class="module-dashboard" data-module="clients">
+  <p class="eyebrow">Client relationships</p><h2>Clients + Vendors</h2>
+  <p>Manage client records and vendor contacts on one page.</p>
+</section>
+<section class="module-dashboard" data-module="enquiries">
+  <p class="eyebrow">Sales pipeline</p><h2>Enquiries</h2>
+  <p>Track project enquiries, stages, values and next actions.</p>
+</section>
+<section class="module-dashboard" data-module="orders">
+  <p class="eyebrow">Quotations and sales</p><h2>Orders</h2>
+  <p>Manage quotations, sales orders, lines and stock status.</p>
+</section>
+<section class="module-dashboard" data-module="inventory">
+  <p class="eyebrow">Stock control</p><h2>Inventory</h2>
+  <p>Manage materials, branch/site stock, reservations and reorder levels.</p>
+</section>
+<section class="module-dashboard" data-module="mis">
+  <p class="eyebrow">Management information</p><h2>MIS / Forecast</h2>
+  <p>Review forecast, priority queue, scores and performance insights.</p>
+</section>
+<section class="module-dashboard" data-module="followups">
+  <p class="eyebrow">Human follow-up</p><h2>Site Follow-ups</h2>
+  <p>Review overdue tasks, reminders and site follow-up priorities.</p>
+</section>
+<section id="dashboard" class="crm-page active" data-page="dashboard" aria-label="Dashboard">
   <div class="card-head"><span class="hint">Everything stored in the CRM, compiled in one place</span></div>
   <section class="kpis" id="kpis" aria-label="Key metrics"></section>
   <div class="dashboard-grid" id="dashboard-summary">
@@ -42,30 +70,53 @@
   </div>
 </section>
 
-<section class="card" id="clients-section" aria-labelledby="clients-h">
+<section class="card crm-page" id="clients-section" data-page="clients-section" aria-labelledby="clients-h">
   <div class="card-head"><h2 id="clients-h">Clients</h2>
   <span class="hint">Developers, industrial clients & housing societies</span>
   <button type="button" class="primary add-btn" data-add="client">+ Add client</button></div>
   <div id="clients"><p class="empty">Loading clients…</p></div>
 </section>
 
-<section class="card" id="intelligence" aria-labelledby="intel-h">
+<section class="card crm-page" id="vendors-section" data-page="vendors-section" aria-labelledby="vendors-h">
+  <div class="card-head"><h2 id="vendors-h">Vendors</h2>
+  <span class="hint">Supplier records, contacts and categories</span>
+  <button type="button" class="primary add-btn" data-add="vendor">+ Add vendor</button></div>
+  <div id="vendors"><p class="empty">Loading vendors…</p></div>
+</section>
+
+<section class="card crm-page" id="contacts-section" data-page="contacts-section" aria-labelledby="contacts-h">
+  <div class="card-head"><h2 id="contacts-h">Client contacts</h2>
+  <span class="hint">People linked to client accounts</span>
+  <button type="button" class="primary add-btn" data-add="contact">+ Add contact</button></div>
+  <div id="contacts"><p class="empty">Loading contacts…</p></div>
+</section>
+
+<section class="card crm-page" id="intelligence" data-page="intelligence" aria-labelledby="intel-h">
   <div class="card-head"><h2 id="intel-h">MIS — forecast & priority</h2>
   <span class="hint">Enquiry scores explain themselves — stage, value, recency, contactability</span></div>
   <div id="forecast" class="forecast"></div>
   <h3>Work these project enquiries first</h3>
   <div id="priority"><p class="empty">Loading priority queue…</p></div>
+  <div class="card-head"><h3>Admin audit log</h3>
+    <button type="button" id="audit-toggle" hidden>Show audit log</button></div>
+  <section id="audit-section" hidden aria-label="Audit log">
+    <div id="audit-log"><p class="empty">Loading audit log…</p></div>
+  </section>
 </section>
 
-<section class="card" id="pipeline" aria-labelledby="pipe-h"><h2 id="pipe-h">Project enquiry pipeline</h2>
+<section class="card crm-page" id="pipeline" data-page="pipeline" aria-labelledby="pipe-h"><h2 id="pipe-h">Project enquiry pipeline</h2>
 <div class="kanban" id="kanban"></div></section>
 
-<section class="card" id="leads-section" aria-labelledby="leads-h">
+<section class="card crm-page" id="leads-section" data-page="leads-section" aria-labelledby="leads-h">
 <div class="card-head"><h2 id="leads-h">Project enquiries</h2>
 <button type="button" class="primary add-btn" data-add="lead">+ Add enquiry</button></div>
 <div class="toolbar">
   <label>Search <input id="q" type="search" placeholder="Project / site / contact"></label>
   <label>Stage <select id="stage"><option value="">All stages</option></select></label>
+  <label>Sort <select id="lead-sort"></select></label>
+  <button type="button" id="csv-export">Export CSV</button>
+  <button type="button" id="csv-import-button" hidden>Import CSV</button>
+  <input id="csv-import" type="file" accept=".csv,text/csv" hidden>
   <span class="pager"><button id="prev" type="button">← Prev</button>
   <span id="pageinfo" aria-live="polite"></span>
   <button id="next" type="button">Next →</button></span>
@@ -76,14 +127,14 @@
 <tbody id="leads"><tr><td colspan="6" class="empty">Loading enquiries…</td></tr></tbody>
 </table></div></section>
 
-<section class="card" id="orders-section" aria-labelledby="orders-h">
+<section class="card crm-page" id="orders-section" data-page="orders-section" aria-labelledby="orders-h">
   <div class="card-head"><h2 id="orders-h">Quotations & sales orders</h2>
   <span class="hint">Draft = quotation · Confirmed/Fulfilled = sales order</span>
   <button type="button" class="primary add-btn" data-add="order">+ Add quotation / order</button></div>
   <div id="orders"><p class="empty">Loading quotations & orders…</p></div>
 </section>
 
-<section class="card" id="inventory-section" aria-labelledby="inv-h">
+<section class="card crm-page" id="inventory-section" data-page="inventory-section" aria-labelledby="inv-h">
   <div class="card-head"><h2 id="inv-h">Material inventory — branch / site stock</h2>
   <span class="hint">Available = on-hand − reserved · low-stock vs reorder level</span>
   <button type="button" class="primary add-btn" data-add="inventory">+ Add inventory item</button></div>
@@ -92,7 +143,7 @@
   <div id="inventory-mis"><p class="empty">Loading MIS…</p></div>
 </section>
 
-<section class="card" id="reminders" aria-labelledby="rem-h">
+<section class="card crm-page" id="reminders" data-page="reminders" aria-labelledby="rem-h">
 <div class="card-head"><h2 id="rem-h">Site follow-ups</h2>
 <button type="button" class="primary add-btn" data-add="followup">+ Add follow-up</button></div>
 <div id="followups"><p class="empty">Loading site follow-ups…</p></div>
@@ -113,4 +164,5 @@
     </div>
   </form>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="/static/app.js"></script></body></html>
